@@ -6,9 +6,11 @@
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
 [![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
 [![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
-[![Tests 47 passed](figures/badges/tests.svg)](#2-run-unit-tests-47-tests-offline-safe)
+[![Tests 106 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
 [![Experiments 144 runs](figures/badges/experiments.svg)](docs/REPORT.md)
 [![License MIT](figures/badges/license.svg)](LICENSE)
+[![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
+[![Numerical regression](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml)
 
 ## Evolution
 
@@ -17,6 +19,35 @@ SystolicDrift began as a cycle-stepped systolic array simulator investigating nu
 This repository is the next stage of that work. The original project established the numerical simulation foundation; this successor extends the investigation toward full-model numerical propagation, inference reproducibility (batch invariance), advanced accumulator and microscaling formats, numerical diagnostics, and mitigation and optimization.
 
 - **Original project (`v0.1.0`):** [BhargavKumarNath/SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift)
+
+---
+
+## Model-Level Numerical Impact (`v0.2`)
+
+`v0.2` connects the simulator to a real model. It replaces the output of **one** linear projection in `HuggingFaceTB/SmolLM2-135M` with a SystolicDrift result, lets the rest of the PyTorch model run unchanged, and measures how the difference reaches the final logits and greedy predictions (teacher-forced, batch size 1).
+
+Every experiment runs three executions and refuses to interpret interventions unless the first two agree:
+
+1. **Baseline**: unmodified model (run twice; must be bitwise run-to-run deterministic).
+2. **Control**: hook installed, original projection output replayed through the same host round-trip and restore path; must match the baseline bitwise.
+3. **Intervention**: projection output replaced by `SystolicArraySimulator(config).matmul(A, W.T)`, bias added once afterwards.
+
+### Results (`SmolLM2-135M`, CPU, FP32, 4 prompts / 80 positions, 60 interventions)
+
+Layers `0, 15, 29` x `q_proj, v_proj, o_proj, down_proj` x 5 configurations on a `16x16` array, full projection shapes (`K` up to `1536`). Measured on an Apple M1 (8 GB) in `330 s`, peak RSS about `1.1 GB`. Full output: [`results/model_impact/experiment_20261128T150446Z_cd7dfd45/`](results/model_impact/experiment_20261128T150446Z_cd7dfd45/report.md).
+
+- **Validity**: baseline deterministic, 12/12 controls bitwise equal to baseline, hidden states upstream of every intervened layer bitwise unchanged, intervention repeat bitwise equal. A second independent process reproduced every non-timing metric exactly.
+- **Injection noise floor**: replacing a projection with its FP64-accumulated result changes it by `3.5e-7` to `6.8e-7` relative L2, the same order as the FP32 backend's own error (`3.4e-7` to `6.8e-7`). Final logits move by at most `1.8e-6` relative L2 (mean KL at most `2.9e-11`).
+- **Accumulation dominates input quantisation under BF16 accumulation**: BF16 operand quantisation alone gives `8.3e-4` to `1.8e-3` projection error; BF16 accumulation adds `6.5e-3` to `1.2e-2` (chunked WS) or `1.9e-2` to `4.6e-2` (sequential OS `M-N-K`).
+- **Reduction order matters downstream**: with identical BF16 operands and BF16 accumulators, sequential full-`K` reduction has `2.6x` to `5.7x` the projection error of chunked WS and `5.3x` to `35x` its mean logit KL, at `0.80x` the simulated cycles.
+- **Sensitivity is concentrated**: all 44 reduced-precision (BF16 or FP8) interventions outside layer-29 `down_proj` produced no greedy flips and mean KL at most `1.2e-3`; their logit/projection error ratio was `0.03` to `0.89`. Layer-29 `down_proj` amplified (ratio `1.6` to `2.8`) and produced all 8 observed flips (mean KL up to `7.4e-2` for BF16/BF16 sequential).
+- **Position 0 dominates that effect**: 6 of the 8 flips are at position 0 (no BOS token is added, so it predicts from a single token). For layer-29 `down_proj` BF16/BF16 sequential, mean KL is `1.43` at position 0 and `2.4e-3` elsewhere. The position-0 `down_proj` output norm there is `5.9x` to `7.8x` the median of other positions, and position 0 carries `98%` to `99.9%` of the residual stream's squared norm from layer 11 to layer 27 (measured); a causal link is not established.
+
+These results describe this model, revision, prompt set and backend. A no-flip result elsewhere is a valid negative result for this workload only.
+
+![Projection error vs final-logit impact](results/model_impact/experiment_20261128T150446Z_cd7dfd45/figures/projection_vs_logit_error.png)
+
+Full v0.2 write-up with analysis: [docs/REPORT_V0_2.md](docs/REPORT_V0_2.md). Methodology, metric definitions, supported scope and the Python API: [docs/MODEL_IMPACT.md](docs/MODEL_IMPACT.md). Milestone status: [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ---
 
@@ -139,7 +170,9 @@ result = SystolicArraySimulator(cfg).matmul(wl.activations, wl.weights)
 ref = compute_fp64_reference(wl.activations, wl.weights, input_dtype="bf16")
 report = evaluate_simulation(result, ref)
 
-print(f"rel_l2={report.rel_l2_error:.6f}, top1p_max={report.top1p_max_abs:.6f}, cycles={report.total_cycles}")
+print(
+    f"rel_l2={report.rel_l2_error:.6f}, top1p_max={report.top1p_max_abs:.6f}, cycles={report.total_cycles}"
+)
 ```
 
 ---
@@ -149,21 +182,35 @@ print(f"rel_l2={report.rel_l2_error:.6f}, top1p_max={report.top1p_max_abs:.6f}, 
 ```text
 systolic-drift/
 ├── README.md                 # Architecture overview, metrics, figures, and quickstart
-├── docs/REPORT.md            # Full technical write-up, methodology, and limitations
+├── docs/REPORT.md            # v0.1 write-up: matmul-level drift study
+├── docs/REPORT_V0_2.md       # v0.2 write-up: model-level numerical impact
+├── docs/MODEL_IMPACT.md      # v0.2 methodology, metric definitions, scope and API
+├── docs/IMPLEMENTATION_STATUS.md  # Verified milestone progress
 ├── pyproject.toml            # Dependencies (numpy, torch, transformers, pytest, matplotlib)
 ├── src/systolic_drift/
 │   ├── dtypes.py             # IEEE RNE casting & MAC rounding (FP64/FP32/BF16/FP16/FP8)
 │   ├── simulator.py          # Cycle-stepped 2D PE grid (weight-stationary & output-stationary)
 │   ├── tiling.py             # Tile slicing, edge padding, and M/N/K traversal schedules
 │   ├── tensors.py            # HuggingFace tensor extractor + deterministic synthetic fallback
-│   └── metrics.py            # Cosine sim, rel L2, max abs, top-1% tail error, cycle stats
+│   ├── metrics.py            # Cosine sim, rel L2, max abs, top-1% tail error, cycle stats
+│   ├── model_metrics.py      # v0.2 analysis: KL, flips, top-k, margins, error budget, propagation
+│   ├── intervention.py       # v0.2 runtime: nn.Linear forward hook (control / intervention)
+│   ├── runtime.py            # v0.2 runtime: Llama adapter, explicit projection paths, forwards
+│   ├── experiment.py         # v0.2 baseline/control/intervention orchestration and manifest
+│   └── reporting.py          # v0.2 result directory, figures and report.md
 ├── scripts/
 │   ├── run_experiments.py    # Executes 144-run ablation sweep -> CSV/JSON
-│   └── make_charts.py        # Generates comparison charts -> figures/
+│   ├── make_charts.py        # Generates comparison charts -> figures/
+│   ├── run_model_impact.py   # v0.2 model-level experiment -> results/model_impact/
+│   └── analyze_position_sensitivity.py  # v0.2 post-hoc position/depth analysis
 ├── tests/
 │   ├── test_simulator.py     # Rounding, single-tile equivalence, edge shapes, cancellation probes
-│   └── test_metrics.py       # Analytical metric checks and non-finite edge cases
-├── results/                  # Saved ablation_summary.csv and ablation_details.json
+│   ├── test_metrics.py       # Analytical metric checks and non-finite edge cases
+│   ├── test_model_metrics.py # Analytical logit/KL/top-k/margin/error-budget checks
+│   ├── test_intervention.py  # Hook mechanics on toy modules: bias, shapes, ordering, cleanup
+│   └── test_model_impact.py  # Tiny local Llama integration tests (+ optional SmolLM2 test)
+├── prompts/smoke_v0_2.jsonl  # Fixed 4-prompt workload for v0.2
+├── results/                  # v0.1 ablation CSV/JSON and v0.2 model_impact/ experiment directories
 └── figures/                  # Generated PNG charts and README SVG badges
 ```
 
@@ -174,29 +221,51 @@ systolic-drift/
 ### 1. Environment Setup
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .
+uv sync    # Python 3.12 (.python-version), locked dependencies (uv.lock)
 ```
 
-### 2. Run Unit Tests (`47` tests, offline safe)
+### 2. Run Unit Tests (offline safe)
 
-Covers IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, prime/rectangular shapes, deterministic cancellation probes, dataflow reuse invariants, and metric edge cases:
+106 tests cover IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, and the v0.2 hook, analysis and experiment paths on tiny locally constructed models, and the CI comparator. One extra test loads `SmolLM2-135M` and is opt-in:
 
 ```bash
-pytest -v
+uv run pytest
+SYSTOLIC_DRIFT_RUN_SLOW=1 uv run pytest -m slow
 ```
 
 ### 3. Run Experiments and Generate Figures
 
 ```bash
-python scripts/run_experiments.py
-python scripts/make_charts.py
+uv run python scripts/run_experiments.py
+uv run python scripts/make_charts.py
 ```
 
 For completely offline execution without downloading `HuggingFaceTB/SmolLM2-135M`, use `--source synthetic`:
 
 ```bash
-python scripts/run_experiments.py --source synthetic
-python scripts/make_charts.py
+uv run python scripts/run_experiments.py --source synthetic
+uv run python scripts/make_charts.py
+```
+
+### 4. Continuous Integration
+
+| Workflow | Job | Runs on | What it guards |
+| :--- | :--- | :--- | :--- |
+| `ci.yml` (every push and PR) | `lint` | Ubuntu | `ruff check` and `ruff format --check` over the whole repository |
+| | `test` | Ubuntu (Python 3.10 to 3.13), macOS 14 arm64 (3.12) | Full offline suite on tiny local models |
+| | `package` | Ubuntu | `uv.lock` freshness, sdist/wheel build, clean-venv install and import |
+| | `integration` | Ubuntu | Real SmolLM2-135M intervention test (model cached) |
+| `numerical-regression.yml` (main, nightly, manual) | `v01-ablation` | macOS 14 arm64 | Re-runs the 144-run v0.1 ablation and compares it with `results/ablation_summary.csv` |
+| | `v02-model-impact` (3 shards) | macOS 14 arm64 | Re-runs all 60 v0.2 interventions at the pinned model revision, requires every validity check to pass, and compares with the committed canonical results |
+
+Regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
+
+### 5. Run the v0.2 Model-Level Experiment
+
+Needs `HuggingFaceTB/SmolLM2-135M` (downloaded on first use, about 270 MB). Default: 60 interventions, about 5.5 min and 1.1 GB peak RAM on an M1:
+
+```bash
+uv run python scripts/run_model_impact.py
+uv run python scripts/run_model_impact.py --layers 29 --projections down_proj --configs bf16in_bf16acc_ws,bf16in_bf16acc_os_seq
+uv run python scripts/run_model_impact.py --help
 ```

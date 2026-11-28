@@ -1,5 +1,8 @@
 # SystolicDrift: Measuring Numerical Drift Across Systolic Dataflows, Tiling Schedules, and Accumulator Precisions
 
+> **Version 0.1 write-up (baseline simulator).** One of a series of per-version write-ups that will
+> later be combined. The v0.2 write-up is [REPORT_V0_2.md](REPORT_V0_2.md).
+
 ## 1. Problem and Hypothesis
 
 Floating-point addition is non-associative. When matrix multiplication $C = A \cdot B$ executes on a 2D systolic array, the hardware geometry, dataflow mapping, and loop traversal order determine the exact parenthesization of partial-sum reductions along the $K$ axis. Under narrow accumulator precisions such as `BF16` and `FP16`, different addition trees can diverge measurably even when every schedule consumes bit-identical quantized inputs.
@@ -85,7 +88,7 @@ Schedule selection creates a clear hardware tradeoff:
 ## 5. Limitations
 
 - **Layer and Sequence Scope**: Experiments evaluate two representative middle-layer projections (`attn_q_proj` and `mlp_down_proj`) from `SmolLM2-135M` with `seq_len = 16` and sliced inner/output dimensions `(16, 256, 256)`. Larger hidden dimensions ($K \ge 4096$) and deeper models with stronger activation spikes (`> 65,504` intermediate products) would amplify sequential `BF16` drift and expose `FP16` overflow regimes not triggered here.
-- **No Inter-Layer Error Propagation**: Each matmul is evaluated independently rather than feeding drifted layer outputs forward through subsequent normalization and attention blocks.
+- **No Inter-Layer Error Propagation**: Each matmul is evaluated independently rather than feeding drifted layer outputs forward through subsequent normalization and attention blocks. (Addressed in v0.2: see [REPORT_V0_2.md](REPORT_V0_2.md).)
 - **Idealized SRAM and Interconnect**: Cycle accounting models PE wavefront latency, weight preload cycles (`R` per weight tile miss), and stationary accumulator drain cycles (`R` per drain) without modeling off-chip DRAM bandwidth contention or double-buffered preload overlap.
 
 ---

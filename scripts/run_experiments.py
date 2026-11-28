@@ -17,7 +17,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from systolic_drift import (  # noqa: E402
+from systolic_drift import (
     LayerWorkload,
     SystolicArraySimulator,
     SystolicConfig,
@@ -38,7 +38,9 @@ ACC_DTYPES: tuple[str, ...] = ("fp32", "fp16", "bf16")
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run SystolicDrift controlled ablation sweep.")
+    parser = argparse.ArgumentParser(
+        description="Run SystolicDrift controlled ablation sweep."
+    )
     parser.add_argument(
         "--source",
         choices=("auto", "huggingface", "synthetic"),
@@ -50,9 +52,15 @@ def parse_args() -> argparse.Namespace:
         default="HuggingFaceTB/SmolLM2-135M",
         help="HuggingFace causal LM identifier.",
     )
-    parser.add_argument("--seq-len", type=int, default=16, help="Sequence length (M dimension).")
-    parser.add_argument("--max-k", type=int, default=256, help="Max K slice (0 for full).")
-    parser.add_argument("--max-n", type=int, default=256, help="Max N slice (0 for full).")
+    parser.add_argument(
+        "--seq-len", type=int, default=16, help="Sequence length (M dimension)."
+    )
+    parser.add_argument(
+        "--max-k", type=int, default=256, help="Max K slice (0 for full)."
+    )
+    parser.add_argument(
+        "--max-n", type=int, default=256, help="Max N slice (0 for full)."
+    )
     parser.add_argument("--seed", type=int, default=42, help="Deterministic seed.")
     parser.add_argument(
         "--output-dir",
@@ -101,8 +109,12 @@ def build_highlights(runs: list[dict[str, Any]]) -> dict[str, Any]:
         acc: float(np.max(vals)) for acc, vals in sorted(by_acc.items())
     }
 
-    bf16_acc_runs = [r for r in runs if r["acc_dtype"] == "bf16" and r["input_dtype"] == "bf16"]
-    fastest_bf16 = min(bf16_acc_runs, key=lambda r: r["total_cycles"]) if bf16_acc_runs else None
+    bf16_acc_runs = [
+        r for r in runs if r["acc_dtype"] == "bf16" and r["input_dtype"] == "bf16"
+    ]
+    fastest_bf16 = (
+        min(bf16_acc_runs, key=lambda r: r["total_cycles"]) if bf16_acc_runs else None
+    )
     lowest_drift_bf16 = (
         min(bf16_acc_runs, key=lambda r: r["rel_l2_error"]) if bf16_acc_runs else None
     )
@@ -204,8 +216,12 @@ def main() -> None:
                                 "input_dtype": in_dt,
                                 "acc_dtype": acc_dt,
                                 **report.to_dict(),
-                                "e2e_cosine_sim": cosine_similarity(sim_res.output, ref_unq),
-                                "e2e_rel_l2_error": relative_l2_error(sim_res.output, ref_unq),
+                                "e2e_cosine_sim": cosine_similarity(
+                                    sim_res.output, ref_unq
+                                ),
+                                "e2e_rel_l2_error": relative_l2_error(
+                                    sim_res.output, ref_unq
+                                ),
                                 "e2e_top1p_rel_l2": float(e2e_top["top_rel_l2"]),
                                 "wall_time_sec": round(wall_sec, 4),
                             }

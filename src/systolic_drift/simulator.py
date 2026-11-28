@@ -1,7 +1,8 @@
 """Cycle-stepped 2D systolic array simulator for weight-stationary and output-stationary dataflows."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Literal
+from typing import Literal
 
 import numpy as np
 
@@ -77,7 +78,9 @@ class SystolicArraySimulator:
         self.config = config
         self.input_dtype = normalize_dtype_name(config.input_dtype)
         self.acc_dtype = normalize_dtype_name(config.acc_dtype)
-        self.acc_cast: Callable[[np.ndarray], np.ndarray] = get_acc_caster(self.acc_dtype)
+        self.acc_cast: Callable[[np.ndarray], np.ndarray] = get_acc_caster(
+            self.acc_dtype
+        )
         self.work_dtype = np.float64 if self.acc_dtype == "fp64" else np.float32
         self.tile_dims = infer_tile_dims(
             array_rows=config.array_rows,
@@ -91,13 +94,19 @@ class SystolicArraySimulator:
     def matmul(self, a: np.ndarray, b: np.ndarray) -> SimulationResult:
         """Compute C = A @ B on the cycle-stepped 2D systolic array."""
         if a.ndim != 2 or b.ndim != 2:
-            raise ValueError(f"Expected 2D matrices, got shapes {a.shape} and {b.shape}")
+            raise ValueError(
+                f"Expected 2D matrices, got shapes {a.shape} and {b.shape}"
+            )
         if a.shape[1] != b.shape[0]:
             raise ValueError(f"Incompatible shapes for matmul: {a.shape} and {b.shape}")
 
         if self.config.quantize_inputs:
-            a_work = quantize_tensor(a, self.input_dtype).astype(self.work_dtype, copy=False)
-            b_work = quantize_tensor(b, self.input_dtype).astype(self.work_dtype, copy=False)
+            a_work = quantize_tensor(a, self.input_dtype).astype(
+                self.work_dtype, copy=False
+            )
+            b_work = quantize_tensor(b, self.input_dtype).astype(
+                self.work_dtype, copy=False
+            )
         else:
             a_work = np.asarray(a, dtype=self.work_dtype)
             b_work = np.asarray(b, dtype=self.work_dtype)
@@ -190,9 +199,9 @@ class SystolicArraySimulator:
                 num_tiles += 1
 
                 if tile.is_last_k:
-                    c_acc[tile.m_start : tile.m_end, tile.n_start : tile.n_end] = pe_acc[
-                        : tile.m_size, : tile.n_size
-                    ]
+                    c_acc[tile.m_start : tile.m_end, tile.n_start : tile.n_end] = (
+                        pe_acc[: tile.m_size, : tile.n_size]
+                    )
                     output_drains += 1
                     drain_cycles += rows
             else:
@@ -204,8 +213,8 @@ class SystolicArraySimulator:
 
                 tile_psum = pe_acc[: tile.m_size, : tile.n_size]
                 c_slice = c_acc[tile.m_start : tile.m_end, tile.n_start : tile.n_end]
-                c_acc[tile.m_start : tile.m_end, tile.n_start : tile.n_end] = self.acc_cast(
-                    c_slice + tile_psum
+                c_acc[tile.m_start : tile.m_end, tile.n_start : tile.n_end] = (
+                    self.acc_cast(c_slice + tile_psum)
                 )
                 output_drains += 1
                 drain_cycles += rows

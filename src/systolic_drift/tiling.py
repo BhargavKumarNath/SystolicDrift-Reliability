@@ -1,7 +1,7 @@
 """Matrix tiling, edge padding, and M/N/K loop traversal schedules."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Iterator
 
 import numpy as np
 from numpy.typing import DTypeLike
@@ -44,7 +44,9 @@ def compute_tile_ranges(total: int, tile_size: int) -> list[tuple[int, int]]:
         raise ValueError(f"Dimension length must be positive, got {total}")
     if tile_size <= 0:
         raise ValueError(f"Tile size must be positive, got {tile_size}")
-    return [(start, min(start + tile_size, total)) for start in range(0, total, tile_size)]
+    return [
+        (start, min(start + tile_size, total)) for start in range(0, total, tile_size)
+    ]
 
 
 def infer_tile_dims(
@@ -57,7 +59,9 @@ def infer_tile_dims(
 ) -> tuple[int, int, int]:
     """Validate and resolve (tile_m, tile_k, tile_n) for the physical PE grid."""
     if array_rows <= 0 or array_cols <= 0:
-        raise ValueError(f"Array dimensions must be positive, got ({array_rows}, {array_cols})")
+        raise ValueError(
+            f"Array dimensions must be positive, got ({array_rows}, {array_cols})"
+        )
 
     tm = array_rows if tile_m is None else tile_m
     tk = array_rows if tile_k is None else tile_k

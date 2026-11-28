@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Keep workflow actions current (security fixes, runtime deprecations).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  # Python dependencies are locked in uv.lock; numerical-regression catches behaviour changes.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

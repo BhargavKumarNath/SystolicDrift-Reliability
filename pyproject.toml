@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systolic-drift"
-version = "0.1.0"
-description = "Cycle-stepped 2D systolic array simulator for numerical drift analysis"
+version = "0.2.0"
+description = "Numerical reliability and diagnostics for LLM execution: systolic-array arithmetic simulation and model-level numerical impact"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -23,3 +23,21 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "slow: loads a real Hugging Face model; opt in with SYSTOLIC_DRIFT_RUN_SLOW=1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+# Linux installs use CPU-only torch wheels (the project never uses CUDA; this avoids ~3 GB of CUDA
+# libraries in CI and on Linux machines). macOS resolves torch from PyPI as before.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

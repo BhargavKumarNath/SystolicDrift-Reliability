@@ -30,3 +30,7 @@ htmlcov/
 .idea/
 *.swp
 *.swo
+
+# Local-only planning and write-ups
+docs/
+SYSTOLICDRIFT_UPGRADE_PLAN.md

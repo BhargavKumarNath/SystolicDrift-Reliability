@@ -40,7 +40,11 @@ class LayerWorkload:
     @property
     def shape(self) -> tuple[int, int, int]:
         """Return (M, K, N) dimensions for activations (M, K) and weights (K, N)."""
-        return (self.activations.shape[0], self.activations.shape[1], self.weights.shape[1])
+        return (
+            self.activations.shape[0],
+            self.activations.shape[1],
+            self.weights.shape[1],
+        )
 
 
 def generate_synthetic_workloads(
@@ -51,7 +55,9 @@ def generate_synthetic_workloads(
 ) -> dict[str, LayerWorkload]:
     """Build deterministic transformer-like synthetic activations and weights."""
     if m_dim <= 0 or k_dim <= 0 or n_dim <= 0:
-        raise ValueError(f"Dimensions must be positive, got ({m_dim}, {k_dim}, {n_dim})")
+        raise ValueError(
+            f"Dimensions must be positive, got ({m_dim}, {k_dim}, {n_dim})"
+        )
 
     rng = np.random.default_rng(seed)
 
@@ -60,17 +66,19 @@ def generate_synthetic_workloads(
     num_outliers = max(1, int(np.ceil(0.02 * k_dim)))
     outlier_cols = rng.choice(k_dim, size=num_outliers, replace=False)
     a_attn[:, outlier_cols] *= np.float32(8.0)
-    w_attn = rng.normal(loc=0.0, scale=1.0 / np.sqrt(k_dim), size=(k_dim, n_dim)).astype(
-        np.float32
-    )
+    w_attn = rng.normal(
+        loc=0.0, scale=1.0 / np.sqrt(k_dim), size=(k_dim, n_dim)
+    ).astype(np.float32)
 
     # MLP down-like projection: SiLU-like skewed activations and scaled weights
     k_mlp = max(k_dim, 2 * k_dim)
     pre_act = rng.normal(loc=0.0, scale=1.1, size=(m_dim, k_mlp)).astype(np.float32)
-    silu_act = (pre_act * (1.0 / (1.0 + np.exp(-np.clip(pre_act, -20.0, 20.0))))).astype(
-        np.float32
+    silu_act = (
+        pre_act * (1.0 / (1.0 + np.exp(-np.clip(pre_act, -20.0, 20.0))))
+    ).astype(np.float32)
+    mlp_outliers = rng.choice(
+        k_mlp, size=max(1, int(np.ceil(0.015 * k_mlp))), replace=False
     )
-    mlp_outliers = rng.choice(k_mlp, size=max(1, int(np.ceil(0.015 * k_mlp))), replace=False)
     silu_act[:, mlp_outliers] *= np.float32(6.0)
     w_mlp = rng.normal(loc=0.0, scale=1.0 / np.sqrt(k_mlp), size=(k_mlp, n_dim)).astype(
         np.float32
@@ -97,7 +105,7 @@ def generate_synthetic_workloads(
             source="synthetic",
             metadata={
                 "seed": seed,
-                "outlier_channels": int(len(mlp_outliers)),
+                "outlier_channels": len(mlp_outliers),
                 "act_max_abs": float(np.max(np.abs(silu_act))),
             },
         ),
@@ -112,9 +120,13 @@ def _resolve_target_modules(
     """Locate target nn.Linear modules in standard causal LM architectures."""
     named_modules = dict(model.named_modules())
 
-    num_hidden_layers = getattr(getattr(model, "config", None), "num_hidden_layers", None)
+    num_hidden_layers = getattr(
+        getattr(model, "config", None), "num_hidden_layers", None
+    )
     if layer_idx is None:
-        resolved_idx = (num_hidden_layers // 2) if isinstance(num_hidden_layers, int) else 0
+        resolved_idx = (
+            (num_hidden_layers // 2) if isinstance(num_hidden_layers, int) else 0
+        )
     else:
         resolved_idx = layer_idx
 
@@ -134,7 +146,9 @@ def _resolve_target_modules(
         if found_name is None:
             layer_token = f".{resolved_idx}."
             for mod_name in named_modules:
-                if mod_name.endswith(suffix) and (layer_token in mod_name or resolved_idx == 0):
+                if mod_name.endswith(suffix) and (
+                    layer_token in mod_name or resolved_idx == 0
+                ):
                     found_name = mod_name
                     break
 
@@ -183,13 +197,17 @@ def load_huggingface_workloads(
             if input_ids.shape[1] < seq_len:
                 repeats = (seq_len // input_ids.shape[1]) + 1
                 input_ids = input_ids.repeat(1, repeats)[:, :seq_len]
-        except Exception:
+        except Exception:  # noqa: BLE001  # documented v0.1 fallback: random ids if tokenisation fails
             vocab_size = int(getattr(model.config, "vocab_size", 32000))
             rng = np.random.default_rng(seed)
-            ids_np = rng.integers(0, vocab_size, size=(batch_size, seq_len), dtype=np.int64)
+            ids_np = rng.integers(
+                0, vocab_size, size=(batch_size, seq_len), dtype=np.int64
+            )
             input_ids = torch.from_numpy(ids_np)
 
-        modules = _resolve_target_modules(model, layer_idx=layer_idx, target_layers=target_layers)
+        modules = _resolve_target_modules(
+            model, layer_idx=layer_idx, target_layers=target_layers
+        )
         captured_inputs: dict[str, np.ndarray] = {}
         hooks = []
 
@@ -213,7 +231,9 @@ def load_huggingface_workloads(
         workloads: dict[str, LayerWorkload] = {}
         for label, (mod_name, mod) in modules.items():
             if label not in captured_inputs:
-                raise RuntimeError(f"Forward hook did not capture activations for '{label}'")
+                raise RuntimeError(
+                    f"Forward hook did not capture activations for '{label}'"
+                )
 
             act = captured_inputs[label]
             # nn.Linear stores weight as (out_features, in_features), so transpose to (K, N)
@@ -268,7 +288,9 @@ def load_workloads(
         m_dim = batch_size * seq_len
         k_dim = 128 if max_k is None else max_k
         n_dim = 128 if max_n is None else max_n
-        return generate_synthetic_workloads(seed=seed, m_dim=m_dim, k_dim=k_dim, n_dim=n_dim)
+        return generate_synthetic_workloads(
+            seed=seed, m_dim=m_dim, k_dim=k_dim, n_dim=n_dim
+        )
 
     if source == "huggingface":
         return load_huggingface_workloads(
@@ -296,9 +318,11 @@ def load_workloads(
             max_n=max_n,
             seed=seed,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # documented "auto" fallback, logged below
         logger.warning("Falling back to synthetic workloads (%s): %s", model_id, exc)
         m_dim = batch_size * seq_len
         k_dim = 128 if max_k is None else max_k
         n_dim = 128 if max_n is None else max_n
-        return generate_synthetic_workloads(seed=seed, m_dim=m_dim, k_dim=k_dim, n_dim=n_dim)
+        return generate_synthetic_workloads(
+            seed=seed, m_dim=m_dim, k_dim=k_dim, n_dim=n_dim
+        )

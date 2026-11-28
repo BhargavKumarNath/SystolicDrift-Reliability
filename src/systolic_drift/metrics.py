@@ -45,7 +45,9 @@ def _validate_pair(pred: np.ndarray, ref: np.ndarray) -> tuple[np.ndarray, np.nd
         raise ValueError(f"Shape mismatch: pred {pred.shape} vs ref {ref.shape}")
     if pred.size == 0:
         raise ValueError("Cannot compute metrics on empty arrays")
-    return np.asarray(pred, dtype=np.float64).ravel(), np.asarray(ref, dtype=np.float64).ravel()
+    return np.asarray(pred, dtype=np.float64).ravel(), np.asarray(
+        ref, dtype=np.float64
+    ).ravel()
 
 
 def compute_fp64_reference(
@@ -171,7 +173,9 @@ def evaluate_simulation(result: SimulationResult, ref: np.ndarray) -> DriftRepor
     top_stats = top_k_percent_outlier_error(pred, ref, top_fraction=0.01)
 
     total_pe_cycles = stats.total_cycles * cfg.array_rows * cfg.array_cols
-    utilization = float(stats.num_macs / total_pe_cycles) if total_pe_cycles > 0 else 0.0
+    utilization = (
+        float(stats.num_macs / total_pe_cycles) if total_pe_cycles > 0 else 0.0
+    )
 
     return DriftReport(
         cosine_sim=cosine_similarity(pred, ref),

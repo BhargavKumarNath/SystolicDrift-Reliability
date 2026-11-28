@@ -2,7 +2,6 @@
 
 import argparse
 import csv
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +25,9 @@ PALETTE = {
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Generate charts from SystolicDrift CSV results.")
+    parser = argparse.ArgumentParser(
+        description="Generate charts from SystolicDrift CSV results."
+    )
     parser.add_argument(
         "--results-csv",
         type=Path,
@@ -122,7 +123,13 @@ def plot_precision_and_dataflow(rows: list[dict[str, Any]], out_dir: Path) -> Pa
         ("WS 8x8 (chunk k=8)", "8x8", "weight_stationary", "M-N-K", PALETTE["blue"]),
         ("OS 8x8 (seq K)", "8x8", "output_stationary", "M-N-K", PALETTE["vermillion"]),
         ("OS 8x8 (chunk k=8)", "8x8", "output_stationary", "K-M-N", PALETTE["orange"]),
-        ("WS 16x16 (chunk k=16)", "16x16", "weight_stationary", "M-N-K", PALETTE["sky"]),
+        (
+            "WS 16x16 (chunk k=16)",
+            "16x16",
+            "weight_stationary",
+            "M-N-K",
+            PALETTE["sky"],
+        ),
         ("OS 16x16 (seq K)", "16x16", "output_stationary", "M-N-K", PALETTE["purple"]),
     )
 
@@ -150,7 +157,9 @@ def plot_precision_and_dataflow(rows: list[dict[str, Any]], out_dir: Path) -> Pa
                 vals.append(max(val, 1e-8) if np.isfinite(val) else np.nan)
 
             offset = (idx - (len(schedule_specs) - 1) / 2.0) * width
-            bars = ax.bar(x + offset, vals, width=width, label=label, color=color, alpha=0.92)
+            bars = ax.bar(
+                x + offset, vals, width=width, label=label, color=color, alpha=0.92
+            )
             for bar, v in zip(bars, vals):
                 if np.isfinite(v) and v > 1e-4:
                     ax.text(
@@ -196,7 +205,11 @@ def plot_precision_and_dataflow(rows: list[dict[str, Any]], out_dir: Path) -> Pa
 
 def plot_drift_vs_cycles_pareto(rows: list[dict[str, Any]], out_dir: Path) -> Path:
     """Scatter plot of total clock cycles vs. relative L2 drift across schedules and array sizes."""
-    target_layer = "mlp_down_proj" if any(r["layer"] == "mlp_down_proj" for r in rows) else rows[0]["layer"]
+    target_layer = (
+        "mlp_down_proj"
+        if any(r["layer"] == "mlp_down_proj" for r in rows)
+        else rows[0]["layer"]
+    )
     sub = [
         r
         for r in rows
@@ -210,19 +223,32 @@ def plot_drift_vs_cycles_pareto(rows: list[dict[str, Any]], out_dir: Path) -> Pa
     schedule_markers = {
         ("weight_stationary", "M-N-K"): ("o", PALETTE["blue"], "WS M-N-K"),
         ("weight_stationary", "K-M-N"): ("s", PALETTE["sky"], "WS K-M-N"),
-        ("weight_stationary", "K-N-M"): ("^", PALETTE["green"], "WS K-N-M (weight reuse)"),
-        ("output_stationary", "M-N-K"): ("D", PALETTE["vermillion"], "OS M-N-K (seq K)"),
+        ("weight_stationary", "K-N-M"): (
+            "^",
+            PALETTE["green"],
+            "WS K-N-M (weight reuse)",
+        ),
+        ("output_stationary", "M-N-K"): (
+            "D",
+            PALETTE["vermillion"],
+            "OS M-N-K (seq K)",
+        ),
         ("output_stationary", "K-M-N"): ("P", PALETTE["orange"], "OS K-M-N (chunk K)"),
     }
 
     for ax, acc in zip(axes, acc_panels):
         panel_rows = [r for r in sub if r["acc_dtype"] == acc]
         for (df, order), (marker, color, label) in schedule_markers.items():
-            for arr_sz, fill_alpha, edge in (("8x8", 0.9, "black"), ("16x16", 0.55, color)):
+            for arr_sz, fill_alpha, edge in (
+                ("8x8", 0.9, "black"),
+                ("16x16", 0.55, color),
+            ):
                 pts = [
                     r
                     for r in panel_rows
-                    if r["dataflow"] == df and r["loop_order"] == order and r["array_size"] == arr_sz
+                    if r["dataflow"] == df
+                    and r["loop_order"] == order
+                    and r["array_size"] == arr_sz
                 ]
                 if not pts:
                     continue
@@ -279,7 +305,9 @@ def plot_drift_vs_cycles_pareto(rows: list[dict[str, Any]], out_dir: Path) -> Pa
     return out_path
 
 
-def plot_outlier_and_quantization_breakdown(rows: list[dict[str, Any]], out_dir: Path) -> Path:
+def plot_outlier_and_quantization_breakdown(
+    rows: list[dict[str, Any]], out_dir: Path
+) -> Path:
     """Two-panel view of top-1% outlier drift and input-quantization vs. accumulation drift."""
     fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(12.5, 4.8))
 
@@ -295,7 +323,13 @@ def plot_outlier_and_quantization_breakdown(rows: list[dict[str, Any]], out_dir:
         ("attn_q_proj", "weight_stationary", "o", PALETTE["blue"], "attn WS"),
         ("attn_q_proj", "output_stationary", "D", PALETTE["sky"], "attn OS-seq"),
         ("mlp_down_proj", "weight_stationary", "s", PALETTE["orange"], "mlp WS"),
-        ("mlp_down_proj", "output_stationary", "^", PALETTE["vermillion"], "mlp OS-seq"),
+        (
+            "mlp_down_proj",
+            "output_stationary",
+            "^",
+            PALETTE["vermillion"],
+            "mlp OS-seq",
+        ),
     )
     all_vals = []
     for layer, df, marker, color, label in combos:
@@ -305,7 +339,16 @@ def plot_outlier_and_quantization_breakdown(rows: list[dict[str, Any]], out_dir:
         xs = [max(p["rel_l2_error"], 1e-8) for p in pts]
         ys = [max(p["top1p_rel_l2"], 1e-8) for p in pts]
         all_vals.extend(xs + ys)
-        ax_left.scatter(xs, ys, marker=marker, s=85, color=color, edgecolors="black", linewidths=0.7, label=label)
+        ax_left.scatter(
+            xs,
+            ys,
+            marker=marker,
+            s=85,
+            color=color,
+            edgecolors="black",
+            linewidths=0.7,
+            label=label,
+        )
         for p, xv, yv in zip(pts, xs, ys):
             ax_left.annotate(
                 p["acc_dtype"].upper(),
@@ -318,7 +361,13 @@ def plot_outlier_and_quantization_breakdown(rows: list[dict[str, Any]], out_dir:
     if all_vals:
         lo = min(all_vals) * 0.6
         hi = max(all_vals) * 1.6
-        ax_left.plot([lo, hi], [lo, hi], linestyle=":", color=PALETTE["slate"], label="y = x parity")
+        ax_left.plot(
+            [lo, hi],
+            [lo, hi],
+            linestyle=":",
+            color=PALETTE["slate"],
+            label="y = x parity",
+        )
         ax_left.set_xlim(lo, hi)
         ax_left.set_ylim(lo, hi)
 
@@ -330,7 +379,11 @@ def plot_outlier_and_quantization_breakdown(rows: list[dict[str, Any]], out_dir:
     ax_left.legend(fontsize=8, loc="upper left")
 
     # Right panel: Accumulation-only drift vs Total End-to-End drift (quantization + accumulation)
-    target_layer = "mlp_down_proj" if any(r["layer"] == "mlp_down_proj" for r in rows) else rows[0]["layer"]
+    target_layer = (
+        "mlp_down_proj"
+        if any(r["layer"] == "mlp_down_proj" for r in rows)
+        else rows[0]["layer"]
+    )
     pairs = (
         ("bf16", "fp32", "BF16 in\nFP32 acc"),
         ("bf16", "fp16", "BF16 in\nFP16 acc"),
@@ -380,7 +433,9 @@ def plot_outlier_and_quantization_breakdown(rows: list[dict[str, Any]], out_dir:
     ax_right.set_xticks(x_pos)
     ax_right.set_xticklabels(tick_labels, fontsize=8.5)
     ax_right.set_ylabel("Relative L2 Error (log scale)")
-    ax_right.set_title(f"Input Quantization vs. Accumulation Drift ({target_layer}, OS 8x8)")
+    ax_right.set_title(
+        f"Input Quantization vs. Accumulation Drift ({target_layer}, OS 8x8)"
+    )
     ax_right.legend(fontsize=8, loc="upper left")
 
     fig.suptitle(

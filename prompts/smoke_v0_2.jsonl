@@ -1,0 +1,4 @@
+{"id": "factual_capitals", "text": "The capital of France is Paris, and the capital of Germany is"}
+{"id": "code_fibonacci", "text": "def fibonacci(n):\n    if n < 2:\n        return n\n    return fibonacci(n - 1) +"}
+{"id": "science_boiling", "text": "Water boils at 100 degrees Celsius at sea level. At higher altitudes, the boiling point is"}
+{"id": "narrative_village", "text": "Once upon a time, in a small village by the sea, there lived an old fisherman who"}

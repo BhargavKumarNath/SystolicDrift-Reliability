@@ -1,0 +1,162 @@
+# Heavy numerical regression: re-run the v0.1 and v0.2 experiments and compare them against the
+# committed canonical results with calibrated tolerances.
+#
+# Runs on Apple Silicon (macos-14, M1), the platform the reference results were produced on, with
+# the model pinned to the reference revision. Tolerances were calibrated by comparing a CPU and an
+# MPS run of the same interventions (a different FP32 backend): observed drift was <= 8.9e-4
+# relative for projection error metrics and <= 7e-3 for logit metrics; flip counts and simulated
+# cycles were identical. CI tolerances keep a 5-10x margin. Metrics at FP32 rounding level are
+# checked against absolute bounds instead of relative tolerances.
+name: Numerical regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "prompts/**"
+      - "results/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/numerical-regression.yml"
+  schedule:
+    - cron: "17 3 * * *" # nightly: catches dependency and runner-image drift
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LOCKED: "1"
+  PYTHONUNBUFFERED: "1"
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  MODEL_REVISION: 93efa2f097d58c2a74874c7e644dbc9b0cee75a2
+  V02_REFERENCE: results/model_impact/experiment_20261128T150446Z_cd7dfd45
+
+jobs:
+  v01-ablation:
+    name: v0.1 ablation (144 runs)
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Cache Hugging Face model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-smollm2-135m-93efa2f0
+      - name: Install
+        run: uv sync
+      - name: Run 144-configuration ablation on SmolLM2 layer 15
+        run: uv run python scripts/run_experiments.py --source huggingface --output-dir out/v01
+      - name: Render charts from the fresh results
+        run: >
+          uv run python scripts/make_charts.py
+          --results-csv out/v01/ablation_summary.csv --output-dir out/v01/figures
+      - name: Compare narrow-accumulator rows (relative)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.1 fp16/bf16 accumulation"
+          --reference results/ablation_summary.csv --candidate out/v01/ablation_summary.csv
+          --key layer,input_dtype,array_size,dataflow,loop_order,acc_dtype
+          --where "acc_dtype=fp16|bf16"
+          --metric rel_l2_error=1e-2 --metric max_abs_error=5e-2 --metric top1p_rel_l2=2e-2
+          --metric e2e_rel_l2_error=1e-2
+      - name: Compare FP32-accumulator rows (absolute; rounding-level error)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.1 fp32 accumulation"
+          --reference results/ablation_summary.csv --candidate out/v01/ablation_summary.csv
+          --key layer,input_dtype,array_size,dataflow,loop_order,acc_dtype
+          --where acc_dtype=fp32
+          --metric rel_l2_error=0:1e-6 --metric e2e_rel_l2_error=1e-2
+      - name: Compare execution model (exact)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.1 simulated cost"
+          --reference results/ablation_summary.csv --candidate out/v01/ablation_summary.csv
+          --key layer,input_dtype,array_size,dataflow,loop_order,acc_dtype --require-all
+          --metric total_cycles=0 --metric weight_loads=0 --metric output_drains=0
+          --metric num_tiles=0 --metric addition_order_tag=0 --metric non_finite_count=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v01-ablation
+          path: out/v01
+          retention-days: 14
+
+  v02-model-impact:
+    name: v0.2 model impact (layer ${{ matrix.layer }})
+    runs-on: macos-14
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [0, 15, 29] # 20 interventions per shard, 60 in total
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Cache Hugging Face model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-smollm2-135m-93efa2f0
+      - name: Install
+        run: uv sync
+      - name: Run interventions (CPU, FP32, pinned model revision)
+        run: >
+          uv run python scripts/run_model_impact.py
+          --revision "$MODEL_REVISION" --layers ${{ matrix.layer }}
+          --output-root out/v02
+      - name: Locate result directory
+        id: result
+        run: echo "dir=$(ls -d out/v02/experiment_*)" >> "$GITHUB_OUTPUT"
+      - name: Validity checks must all pass (determinism, control, upstream, repeat)
+        run: |
+          summary="${{ steps.result.outputs.dir }}/summary.json"
+          jq '.checks, {ok: .interventions_ok, skipped: .interventions_skipped}' "$summary"
+          jq -e '(.checks | to_entries | all(.value == true)) and .interventions_skipped == 0 and .interventions_ok == 20' "$summary"
+      - name: Compare reduced-precision interventions (relative)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.2 layer ${{ matrix.layer }} reduced precision"
+          --reference "$V02_REFERENCE/projection_metrics.csv"
+          --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv"
+          --key intervention_id
+          --where "config_label=bf16in_fp32acc_ws|bf16in_bf16acc_ws|bf16in_bf16acc_os_seq|fp8e4m3in_fp32acc_ws"
+          --metric err_injected_perturbation_rel_l2=5e-3
+          --metric err_input_quantization_error_rel_l2=5e-3
+          --metric logit_logit_rel_l2=5e-2 --metric logit_kl_mean=5e-2
+          --metric logit_greedy_flip_count=0 --metric sim_total_cycles=0 --metric sim_num_macs=0
+      - name: Compare accumulation error (BF16 accumulators relative, FP32 accumulators bounded)
+        run: |
+          uv run python scripts/ci/compare_results.py --title "v0.2 layer ${{ matrix.layer }} BF16 accumulation" \
+            --reference "$V02_REFERENCE/projection_metrics.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
+            --key intervention_id --where "config_label=bf16in_bf16acc_ws|bf16in_bf16acc_os_seq" \
+            --metric err_accumulation_error_rel_l2=5e-3
+          uv run python scripts/ci/compare_results.py --title "v0.2 layer ${{ matrix.layer }} FP32 accumulation" \
+            --reference "$V02_REFERENCE/projection_metrics.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
+            --key intervention_id --where "config_label=bf16in_fp32acc_ws|fp8e4m3in_fp32acc_ws" \
+            --metric err_accumulation_error_rel_l2=0:1e-6
+      - name: Noise-floor injection stays at rounding level (absolute bounds)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.2 layer ${{ matrix.layer }} noise floor"
+          --reference "$V02_REFERENCE/projection_metrics.csv"
+          --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv"
+          --key intervention_id --where config_label=fp32in_fp64acc_ws
+          --metric err_injected_perturbation_rel_l2=0:2e-6 --metric logit_kl_mean=0:1e-9
+          --metric logit_greedy_flip_count=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v02-model-impact-layer-${{ matrix.layer }}
+          path: out/v02
+          retention-days: 14

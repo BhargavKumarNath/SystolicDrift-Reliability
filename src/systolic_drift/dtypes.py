@@ -1,6 +1,6 @@
 """Precision casting, quantization, and MAC rounding primitives."""
 
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 
@@ -31,7 +31,9 @@ def normalize_dtype_name(name: str) -> str:
     """Normalize precision name aliases to canonical identifiers."""
     key = name.strip().lower()
     if key not in _DTYPE_ALIASES:
-        raise ValueError(f"Unsupported dtype '{name}'. Supported: {SUPPORTED_INPUT_DTYPES}")
+        raise ValueError(
+            f"Unsupported dtype '{name}'. Supported: {SUPPORTED_INPUT_DTYPES}"
+        )
     return _DTYPE_ALIASES[key]
 
 
@@ -43,7 +45,9 @@ def round_to_bf16(arr: np.ndarray) -> np.ndarray:
     rounded = (u32 + bias) & np.uint32(0xFFFF0000)
     if np.isnan(f32).any():
         is_nan = (u32 & np.uint32(0x7FFFFFFF)) > np.uint32(0x7F800000)
-        rounded = np.where(is_nan, (u32 & np.uint32(0xFFFF0000)) | np.uint32(0x00400000), rounded)
+        rounded = np.where(
+            is_nan, (u32 & np.uint32(0xFFFF0000)) | np.uint32(0x00400000), rounded
+        )
     return rounded.view(np.float32)
 
 
@@ -108,7 +112,9 @@ def _round_to_custom_float(
     if np.any(is_subnormal):
         scaled = abs_f[is_subnormal] / np.float32(subnormal_step)
         rounded_int = np.rint(scaled)
-        out[is_subnormal] = (rounded_int * np.float32(subnormal_step)).astype(np.float32)
+        out[is_subnormal] = (rounded_int * np.float32(subnormal_step)).astype(
+            np.float32
+        )
 
     if np.any(is_overflow):
         if has_inf and not saturate:
@@ -131,12 +137,16 @@ def _round_to_custom_float(
 
 def round_to_fp8_e4m3(arr: np.ndarray, saturate: bool = True) -> np.ndarray:
     """Quantize values to OCP FP8 E4M3FN (max finite 448.0), returned as float32."""
-    return _round_to_custom_float(arr, exp_bits=4, mant_bits=3, has_inf=False, saturate=saturate)
+    return _round_to_custom_float(
+        arr, exp_bits=4, mant_bits=3, has_inf=False, saturate=saturate
+    )
 
 
 def round_to_fp8_e5m2(arr: np.ndarray, saturate: bool = True) -> np.ndarray:
     """Quantize values to IEEE-like FP8 E5M2 (max finite 57344.0), returned as float32."""
-    return _round_to_custom_float(arr, exp_bits=5, mant_bits=2, has_inf=True, saturate=saturate)
+    return _round_to_custom_float(
+        arr, exp_bits=5, mant_bits=2, has_inf=True, saturate=saturate
+    )
 
 
 def quantize_tensor(arr: np.ndarray, dtype: str) -> np.ndarray:

@@ -38,7 +38,9 @@ class TestDtypes:
         even_tie = np.uint32(0x3F808000).view(np.float32)
         # 1.0 + 1.5 ulp (LSB odd -> rounds up to 1.0 + 2 ulp)
         odd_tie = np.uint32(0x3F818000).view(np.float32)
-        arr = np.array([0.0, -0.0, even_tie, odd_tie, np.inf, -np.inf, np.nan], dtype=np.float32)
+        arr = np.array(
+            [0.0, -0.0, even_tie, odd_tie, np.inf, -np.inf, np.nan], dtype=np.float32
+        )
         out = round_to_bf16(arr)
         bits = out.view(np.uint32)
 
@@ -89,9 +91,15 @@ class TestTiling:
             compute_tile_ranges(8, 0)
 
     def test_tile_schedule_loop_orders(self) -> None:
-        sched_mnk = list(generate_tile_schedule(16, 16, 16, 8, 8, 8, loop_order="M-N-K"))
-        sched_kmn = list(generate_tile_schedule(16, 16, 16, 8, 8, 8, loop_order="K-M-N"))
-        sched_knm = list(generate_tile_schedule(16, 16, 16, 8, 8, 8, loop_order="K-N-M"))
+        sched_mnk = list(
+            generate_tile_schedule(16, 16, 16, 8, 8, 8, loop_order="M-N-K")
+        )
+        sched_kmn = list(
+            generate_tile_schedule(16, 16, 16, 8, 8, 8, loop_order="K-M-N")
+        )
+        sched_knm = list(
+            generate_tile_schedule(16, 16, 16, 8, 8, 8, loop_order="K-N-M")
+        )
 
         assert len(sched_mnk) == len(sched_kmn) == len(sched_knm) == 8
         assert [(t.m_idx, t.n_idx, t.k_idx) for t in sched_mnk[:3]] == [
@@ -126,7 +134,10 @@ class TestSystolicSimulator:
     @pytest.mark.parametrize("dataflow", ["weight_stationary", "output_stationary"])
     @pytest.mark.parametrize("loop_order", ["M-N-K", "K-M-N", "K-N-M"])
     def test_single_tile_fp32_matches_reference(
-        self, array_size: tuple[int, int], dataflow: DataflowType, loop_order: LoopOrderType
+        self,
+        array_size: tuple[int, int],
+        dataflow: DataflowType,
+        loop_order: LoopOrderType,
     ) -> None:
         rows, cols = array_size
         rng = np.random.default_rng(101)
@@ -205,7 +216,9 @@ class TestSystolicSimulator:
         b = rng.standard_normal((19, 13)).astype(np.float32)
 
         res = SystolicArraySimulator(
-            SystolicConfig(8, 8, "weight_stationary", "M-N-K", "fp16", "fp32", tile_m=16)
+            SystolicConfig(
+                8, 8, "weight_stationary", "M-N-K", "fp16", "fp32", tile_m=16
+            )
         ).matmul(a, b)
         ref = compute_fp64_reference(a, b, input_dtype="fp16")
         assert evaluate_simulation(res, ref).rel_l2_error < 1e-6
@@ -225,7 +238,13 @@ class TestSystolicSimulator:
         a_q = quantize_tensor(a, "fp8_e4m3")
         b_q = quantize_tensor(b, "fp8_e4m3")
         cfg_pre = SystolicConfig(
-            8, 8, "output_stationary", "K-M-N", "fp8_e4m3", "bf16", quantize_inputs=False
+            8,
+            8,
+            "output_stationary",
+            "K-M-N",
+            "fp8_e4m3",
+            "bf16",
+            quantize_inputs=False,
         )
         res3 = SystolicArraySimulator(cfg_pre).matmul(a_q, b_q)
         assert np.array_equal(res1.output, res3.output)
@@ -276,7 +295,9 @@ class TestSystolicSimulator:
         assert ws_knm.stats.weight_loads < ws_mnk.stats.weight_loads
         assert ws_knm.stats.preload_cycles < ws_mnk.stats.preload_cycles
         assert ws_knm.stats.total_cycles == (
-            ws_knm.stats.preload_cycles + ws_knm.stats.wavefront_cycles + ws_knm.stats.drain_cycles
+            ws_knm.stats.preload_cycles
+            + ws_knm.stats.wavefront_cycles
+            + ws_knm.stats.drain_cycles
         )
         assert np.array_equal(ws_mnk.output, ws_knm.output)
 
@@ -307,20 +328,27 @@ class TestSystolicSimulator:
         assert err_by_acc["fp32"] < err_by_acc["fp16"] < err_by_acc["bf16"]
 
         res_nofma = SystolicArraySimulator(
-            SystolicConfig(8, 8, "output_stationary", "M-N-K", "bf16", "bf16", fma=False)
+            SystolicConfig(
+                8, 8, "output_stationary", "M-N-K", "bf16", "bf16", fma=False
+            )
         ).matmul(wl.activations, wl.weights)
         res_fma = SystolicArraySimulator(
             SystolicConfig(8, 8, "output_stationary", "M-N-K", "bf16", "bf16", fma=True)
         ).matmul(wl.activations, wl.weights)
-        assert evaluate_simulation(res_fma, ref).rel_l2_error <= evaluate_simulation(
-            res_nofma, ref
-        ).rel_l2_error * 1.1
+        assert (
+            evaluate_simulation(res_fma, ref).rel_l2_error
+            <= evaluate_simulation(res_nofma, ref).rel_l2_error * 1.1
+        )
 
     def test_invalid_configs_and_shapes_raise(self) -> None:
         with pytest.raises(ValueError):
-            SystolicArraySimulator(SystolicConfig(8, 8, "weight_stationary", "M-N-K", tile_k=16))
+            SystolicArraySimulator(
+                SystolicConfig(8, 8, "weight_stationary", "M-N-K", tile_k=16)
+            )
         with pytest.raises(ValueError):
-            SystolicArraySimulator(SystolicConfig(8, 8, "output_stationary", "M-N-K", tile_m=16))
+            SystolicArraySimulator(
+                SystolicConfig(8, 8, "output_stationary", "M-N-K", tile_m=16)
+            )
         with pytest.raises(ValueError):
             SystolicArraySimulator(SystolicConfig(8, 8, "invalid", "M-N-K"))  # type: ignore[arg-type]
         with pytest.raises(ValueError):
@@ -333,9 +361,15 @@ class TestSystolicSimulator:
             sim.matmul(np.ones((4, 8, 1)), np.ones((8, 4)))
 
     def test_synthetic_fallback_loader_determinism(self) -> None:
-        w1 = load_workloads(source="synthetic", seed=123, seq_len=12, max_k=32, max_n=24)
-        w2 = load_workloads(source="synthetic", seed=123, seq_len=12, max_k=32, max_n=24)
+        w1 = load_workloads(
+            source="synthetic", seed=123, seq_len=12, max_k=32, max_n=24
+        )
+        w2 = load_workloads(
+            source="synthetic", seed=123, seq_len=12, max_k=32, max_n=24
+        )
         assert set(w1.keys()) == {"attn_q_proj", "mlp_down_proj"}
         assert w1["attn_q_proj"].shape == (12, 32, 24)
-        assert np.array_equal(w1["attn_q_proj"].activations, w2["attn_q_proj"].activations)
+        assert np.array_equal(
+            w1["attn_q_proj"].activations, w2["attn_q_proj"].activations
+        )
         assert np.array_equal(w1["mlp_down_proj"].weights, w2["mlp_down_proj"].weights)

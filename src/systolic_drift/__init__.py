@@ -1,4 +1,10 @@
-"""SystolicDrift: cycle-stepped 2D systolic array numerical drift simulator."""
+"""SystolicDrift: numerical reliability and diagnostics for LLM execution.
+
+The package root exports the NumPy-only Core (simulator, dtypes, tiling, tensor metrics) and the
+model-level analysis metrics. The torch-dependent runtime lives in explicit submodules:
+``systolic_drift.intervention``, ``systolic_drift.runtime``, ``systolic_drift.experiment`` and
+``systolic_drift.reporting``.
+"""
 
 from systolic_drift.dtypes import (
     SUPPORTED_ACC_DTYPES,
@@ -23,6 +29,17 @@ from systolic_drift.metrics import (
     rmse,
     top_k_percent_outlier_error,
 )
+from systolic_drift.model_metrics import (
+    LogitComparison,
+    compare_logits,
+    first_divergence_position,
+    greedy_flips,
+    kl_divergence,
+    projection_error_budget,
+    propagation_ratio,
+    top1_top2_margin,
+    top_k_overlap,
+)
 from systolic_drift.simulator import (
     SimulationResult,
     SimulationStats,
@@ -45,24 +62,29 @@ from systolic_drift.tiling import (
 )
 
 __all__ = [
-    "DriftReport",
-    "LayerWorkload",
     "SUPPORTED_ACC_DTYPES",
     "SUPPORTED_INPUT_DTYPES",
     "SUPPORTED_LOOP_ORDERS",
+    "DriftReport",
+    "LayerWorkload",
+    "LogitComparison",
     "SimulationResult",
     "SimulationStats",
     "SystolicArraySimulator",
     "SystolicConfig",
     "TileSpec",
+    "compare_logits",
     "compute_fp64_reference",
     "compute_tile_ranges",
     "cosine_similarity",
     "evaluate_simulation",
+    "first_divergence_position",
     "generate_synthetic_workloads",
     "generate_tile_schedule",
     "get_acc_caster",
+    "greedy_flips",
     "infer_tile_dims",
+    "kl_divergence",
     "load_huggingface_workloads",
     "load_workloads",
     "mac_step",
@@ -70,6 +92,8 @@ __all__ = [
     "mean_abs_error",
     "normalize_dtype_name",
     "pad_tile_2d",
+    "projection_error_budget",
+    "propagation_ratio",
     "quantize_tensor",
     "relative_l2_error",
     "rmse",
@@ -77,5 +101,7 @@ __all__ = [
     "round_to_fp8_e4m3",
     "round_to_fp8_e5m2",
     "round_to_fp16",
+    "top1_top2_margin",
+    "top_k_overlap",
     "top_k_percent_outlier_error",
 ]

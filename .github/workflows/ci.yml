@@ -1,0 +1,112 @@
+# Fast PR gate: lint, offline tests across Python/OS, packaging, and one real-model integration test.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LOCKED: "1" # every uv command fails if uv.lock is out of date with pyproject.toml
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  lint:
+    name: Lint and format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Ruff lint
+        run: uv run --only-dev ruff check --output-format github .
+      - name: Ruff format
+        run: uv run --only-dev ruff format --check .
+
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          # Apple Silicon (M1) runner: the project's primary development platform.
+          - os: macos-14
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: uv sync
+      - name: Unit and integration tests (offline, tiny local models)
+        run: uv run pytest -ra --durations=10
+
+  package:
+    name: Build and install wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Install wheel into a clean environment and import every module
+        run: |
+          uv venv --python 3.12 /tmp/wheel-env
+          uv pip install --python /tmp/wheel-env/bin/python --torch-backend cpu dist/*.whl
+          cd /tmp
+          /tmp/wheel-env/bin/python - <<'EOF'
+          import importlib
+          for name in ("systolic_drift", "systolic_drift.intervention", "systolic_drift.runtime",
+                       "systolic_drift.experiment", "systolic_drift.reporting"):
+              mod = importlib.import_module(name)
+              assert "site-packages" in mod.__file__, mod.__file__
+          from importlib.metadata import version
+          print("installed systolic-drift", version("systolic-drift"))
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  integration:
+    name: Integration (SmolLM2-135M)
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SYSTOLIC_DRIFT_RUN_SLOW: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Cache Hugging Face model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-smollm2-135m-93efa2f0
+      - name: Install
+        run: uv sync
+      - name: Real-model intervention test
+        run: uv run pytest -m slow -ra
