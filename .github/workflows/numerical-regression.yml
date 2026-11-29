@@ -55,7 +55,7 @@ jobs:
         with:
           enable-cache: true
       - name: Cache Hugging Face model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-smollm2-135m-93efa2f0
@@ -116,7 +116,7 @@ jobs:
         with:
           enable-cache: true
       - name: Cache Hugging Face model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-smollm2-135m-93efa2f0
@@ -198,7 +198,7 @@ jobs:
         with:
           enable-cache: true
       - name: Cache Hugging Face model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-smollm2-135m-93efa2f0
@@ -286,7 +286,7 @@ jobs:
         with:
           enable-cache: true
       - name: Cache Hugging Face model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-smollm2-135m-93efa2f0
@@ -426,7 +426,7 @@ jobs:
         with:
           enable-cache: true
       - name: Cache Hugging Face model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-smollm2-135m-93efa2f0
@@ -544,7 +544,7 @@ jobs:
         with:
           enable-cache: true
       - name: Cache Hugging Face model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-smollm2-135m-93efa2f0
