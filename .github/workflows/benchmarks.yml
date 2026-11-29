@@ -1,4 +1,4 @@
-# Informational Core benchmark (v1.0). Not a gate: it never runs on push or pull_request, and its
+# Informational Core benchmark. Not a gate: it never runs on push or pull_request, and its
 # timings are only uploaded. Shared-runner wall-clock times are noisy and are not hardware
 # latency. The job fails only if the vectorised systolic engine stops matching the cycle-stepped
 # reference bit for bit, which the fast test suite also checks.
@@ -22,7 +22,7 @@ env:
 
 jobs:
   core:
-    name: Core kernels (${{ matrix.os }})
+    name: Core kernel benchmark (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # reference M1: about 30 s
     strategy:
@@ -31,11 +31,7 @@ jobs:
         os: [macos-15, ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - name: Install
-        run: uv sync
+      - uses: ./.github/actions/setup
       - name: Benchmark (measured NumPy wall-clock; engine parity checked)
         run: >
           uv run python scripts/benchmark_core.py --repeats 5

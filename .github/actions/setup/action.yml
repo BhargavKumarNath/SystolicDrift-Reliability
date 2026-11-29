@@ -1,0 +1,36 @@
+name: Set up SystolicDrift
+description: >
+  Install uv with its cache, optionally restore the pinned SmolLM2-135M checkpoint, and sync the
+  locked environment. Every workflow job uses this instead of repeating the same steps.
+
+inputs:
+  python-version:
+    description: Python version for uv (defaults to .python-version)
+    required: false
+    default: ""
+  model-cache:
+    description: Restore and save the Hugging Face cache for the pinned model revision
+    required: false
+    default: "false"
+  sync:
+    description: Run `uv sync` (lint only needs the dev tools, which `uv run --only-dev` installs)
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: true
+        python-version: ${{ inputs.python-version }}
+    - name: Cache Hugging Face model (SmolLM2-135M @ 93efa2f0)
+      if: inputs.model-cache == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/huggingface
+        key: hf-smollm2-135m-93efa2f0
+    - name: Install locked environment
+      if: inputs.sync == 'true'
+      shell: bash
+      run: uv sync

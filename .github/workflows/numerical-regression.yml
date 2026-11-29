@@ -1,14 +1,13 @@
-# Heavy numerical regression: re-run the v0.1 to v1.0 experiments and compare them
-# against the committed canonical results with calibrated tolerances. These jobs check that the
-# software reproduces its own committed results; they do not validate any hardware behaviour.
+# Numerical regression: re-run every committed experiment and compare it with its canonical result.
 #
-# Runs on GitHub-hosted Apple Silicon (macos-15, arm64; macos-14 was retired on 2026-11-02) with
-# the model pinned to the reference revision. The reference results were produced on an M1
-# running macOS 27. Tolerances were calibrated by comparing a CPU and an
-# MPS run of the same interventions (a different FP32 backend): observed drift was <= 8.9e-4
-# relative for projection error metrics and <= 7e-3 for logit metrics; flip counts and simulated
-# cycles were identical. CI tolerances keep a 5-10x margin. Metrics at FP32 rounding level are
-# checked against absolute bounds instead of relative tolerances.
+# Each matrix entry is one capability shard with the same shape: set up, run the experiment
+# (CPU, FP32 model, pinned SmolLM2-135M revision), gate it with scripts/ci/gates/<gate>.sh, upload
+# the outputs. Tolerances and their calibration evidence live in the gate scripts, next to the
+# checks. The jobs check that the software reproduces its own results; they do not validate any
+# hardware behaviour. "Regression gate" is the single required check.
+#
+# Runner: GitHub-hosted Apple Silicon (macos-15, arm64; macos-14 was retired on 2026-11-02). The
+# canonical results were produced on an M1 running macOS 27.
 name: Numerical regression
 
 on:
@@ -20,6 +19,7 @@ on:
       - "results/**"
       - "pyproject.toml"
       - "uv.lock"
+      - ".github/actions/**"
       - ".github/workflows/numerical-regression.yml"
   schedule:
     - cron: "17 3 * * *" # nightly: catches dependency and runner-image drift
@@ -37,546 +37,184 @@ env:
   PYTHONUNBUFFERED: "1"
   HF_HUB_DISABLE_TELEMETRY: "1"
   MODEL_REVISION: 93efa2f097d58c2a74874c7e644dbc9b0cee75a2
-  V02_REFERENCE: results/model_impact/experiment_20261128T150446Z_cd7dfd45
-  V03_REFERENCE: results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7
-  V04_IMPACT_REFERENCE: results/arithmetic_impact/experiment_20261129T004835Z_27af3df5
-  V04_STUDY_REFERENCE: results/arithmetic_study/experiment_20261129T002720Z_202f47d1
-  V05_REFERENCE: results/mitigation/experiment_20261129T081501Z_cbab3aae
-  V10_REFERENCE: results/conformance/experiment_20261129T111645Z_fe110df5
 
 jobs:
-  v01-ablation:
-    name: v0.1 ablation (144 runs)
+  regression:
+    name: ${{ matrix.capability }}${{ matrix.shard && format(' ({0})', matrix.shard) || '' }}
     runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - name: Cache Hugging Face model
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: hf-smollm2-135m-93efa2f0
-      - name: Install
-        run: uv sync
-      - name: Run 144-configuration ablation on SmolLM2 layer 15
-        run: uv run python scripts/run_experiments.py --source huggingface --output-dir out/v01
-      - name: Render charts from the fresh results
-        run: >
-          uv run python scripts/make_charts.py
-          --results-csv out/v01/ablation_summary.csv --output-dir out/v01/figures
-      # Calibrated on the GitHub runner (macos-15-arm64 20261123, two bitwise-identical runs):
-      # its FP32 layer-15 activations differ from the M1 reference at rounding level (FP8-input
-      # e2e error moves <= 2.9e-6 relative), which flips a few BF16 input roundings. Worst
-      # observed relative shift on narrow-accumulator rows: rel_l2 1.13e-2, max_abs 7.97e-2,
-      # top1p 8.96e-2 (tail statistics of one 8x8 attn_q_proj FP16 row), e2e 1.45e-3. Bounds keep
-      # a 3x to 7x margin; switching the accumulator format moves these metrics by >= 5.4x.
-      - name: Compare narrow-accumulator rows (relative)
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.1 fp16/bf16 accumulation"
-          --reference results/ablation_summary.csv --candidate out/v01/ablation_summary.csv
-          --key layer,input_dtype,array_size,dataflow,loop_order,acc_dtype
-          --where "acc_dtype=fp16|bf16"
-          --metric rel_l2_error=5e-2 --metric max_abs_error=2.5e-1 --metric top1p_rel_l2=2.5e-1
-          --metric e2e_rel_l2_error=1e-2
-      - name: Compare FP32-accumulator rows (absolute; rounding-level error)
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.1 fp32 accumulation"
-          --reference results/ablation_summary.csv --candidate out/v01/ablation_summary.csv
-          --key layer,input_dtype,array_size,dataflow,loop_order,acc_dtype
-          --where acc_dtype=fp32
-          --metric rel_l2_error=0:1e-6 --metric e2e_rel_l2_error=1e-2
-      - name: Compare execution model (exact)
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.1 simulated cost"
-          --reference results/ablation_summary.csv --candidate out/v01/ablation_summary.csv
-          --key layer,input_dtype,array_size,dataflow,loop_order,acc_dtype --require-all
-          --metric total_cycles=0 --metric weight_loads=0 --metric output_drains=0
-          --metric num_tiles=0 --metric addition_order_tag=0 --metric non_finite_count=0
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: v01-ablation
-          path: out/v01
-          retention-days: 14
-
-  v02-model-impact:
-    name: v0.2 model impact (layer ${{ matrix.layer }})
-    runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        layer: [0, 15, 29] # 20 interventions per shard, 60 in total
+        # id: artifact name; gate: scripts/ci/gates/<gate>.sh; arg: extra gate argument;
+        # timeout in minutes (reference M1 wall time in the comment).
+        include:
+          - id: systolic-ablation
+            capability: Systolic array ablation
+            shard: 144 configurations
+            gate: systolic_ablation
+            timeout: 30 # M1: about 4 s
+            model: true
+            run: >
+              uv run python scripts/run_experiments.py --source huggingface --output-dir out/run &&
+              uv run python scripts/make_charts.py --results-csv out/run/ablation_summary.csv
+              --output-dir out/run/figures
+
+          - id: projection-impact-layer-0
+            capability: Projection precision impact
+            shard: layer 0
+            gate: projection_impact
+            arg: "0"
+            timeout: 45
+            model: true
+            run: uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --layers 0 --output-root out/run
+          - id: projection-impact-layer-15
+            capability: Projection precision impact
+            shard: layer 15
+            gate: projection_impact
+            arg: "15"
+            timeout: 45
+            model: true
+            run: uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --layers 15 --output-root out/run
+          - id: projection-impact-layer-29
+            capability: Projection precision impact
+            shard: layer 29
+            gate: projection_impact
+            arg: "29"
+            timeout: 45
+            model: true
+            run: uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --layers 29 --output-root out/run
+
+          - id: batch-invariance
+            capability: Batch invariance
+            shard: CPU
+            gate: batch_invariance
+            timeout: 30
+            model: true
+            run: uv run python scripts/run_batch_invariance.py --revision "$MODEL_REVISION" --output-root out/run
+
+          - id: arithmetic-formats-layer-0
+            capability: Arithmetic format impact
+            shard: layer 0
+            gate: arithmetic_impact
+            arg: "0"
+            timeout: 45
+            model: true
+            run: >
+              uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --config-set v0.4
+              --layers 0 --projections q_proj,down_proj --no-figures --output-root out/run
+          - id: arithmetic-formats-layer-15
+            capability: Arithmetic format impact
+            shard: layer 15
+            gate: arithmetic_impact
+            arg: "15"
+            timeout: 45
+            model: true
+            run: >
+              uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --config-set v0.4
+              --layers 15 --projections q_proj,down_proj --no-figures --output-root out/run
+          - id: arithmetic-formats-layer-29
+            capability: Arithmetic format impact
+            shard: layer 29
+            gate: arithmetic_impact
+            arg: "29"
+            timeout: 45
+            model: true
+            run: >
+              uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --config-set v0.4
+              --layers 29 --projections q_proj,down_proj --no-figures --output-root out/run
+          - id: arithmetic-study
+            capability: Arithmetic format impact
+            shard: matmul study
+            gate: arithmetic_study
+            timeout: 15
+            model: false
+            run: uv run python scripts/run_arithmetic_study.py --output-root out/run
+
+          - id: selective-precision-bf16-accumulation
+            capability: Selective precision
+            shard: bf16-accumulation
+            gate: selective_precision
+            arg: bf16-accumulation
+            timeout: 75 # M1: 17.5 min
+            model: true
+            run: >
+              uv run python scripts/run_mitigation.py --revision "$MODEL_REVISION"
+              --families bf16-accumulation --no-figures --output-root out/run
+          - id: selective-precision-fp8-promotion
+            capability: Selective precision
+            shard: fp8-promotion
+            gate: selective_precision
+            arg: fp8-promotion
+            timeout: 75 # M1: 8.5 min
+            model: true
+            run: >
+              uv run python scripts/run_mitigation.py --revision "$MODEL_REVISION"
+              --families fp8-promotion --no-figures --output-root out/run
+          - id: selective-precision-weight-format
+            capability: Selective precision
+            shard: weight-format
+            gate: selective_precision
+            arg: weight-format
+            timeout: 75 # M1: 17.5 min
+            model: true
+            run: >
+              uv run python scripts/run_mitigation.py --revision "$MODEL_REVISION"
+              --families weight-format --no-figures --output-root out/run
+
+          - id: logprob-conformance
+            capability: Log-prob conformance
+            shard: CPU paths
+            gate: logprob_conformance
+            timeout: 30 # M1: about 4 min, 2.7 GB peak RSS
+            model: true
+            # The CLI exits 1 if any comparison is invalid (a path not run-to-run deterministic).
+            run: >
+              uv run systolic-drift audit --revision "$MODEL_REVISION" --generate-tokens 16
+              --candidate decode:prefill=1 --candidate chunk8:prefill=8
+              --candidate bf16:dtype=bfloat16 --candidate bf16_decode:dtype=bfloat16,prefill=1
+              --candidate fp16:dtype=float16
+              --candidate emu_bf16_fp32acc:emulate=bf16_fp32acc_seq_rne
+              --candidate emu_bf16_bf16acc_chunk16:emulate=bf16_bf16acc_chunk16_rne
+              --no-figures --output-root out/run
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: ./.github/actions/setup
         with:
-          enable-cache: true
-      - name: Cache Hugging Face model
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: hf-smollm2-135m-93efa2f0
-      - name: Install
-        run: uv sync
-      - name: Run interventions (CPU, FP32, pinned model revision)
-        run: >
-          uv run python scripts/run_model_impact.py
-          --revision "$MODEL_REVISION" --layers ${{ matrix.layer }}
-          --output-root out/v02
-      - name: Locate result directory
-        id: result
-        run: echo "dir=$(ls -d out/v02/experiment_*)" >> "$GITHUB_OUTPUT"
-      - name: Validity checks must all pass (determinism, control, upstream, repeat)
-        run: |
-          summary="${{ steps.result.outputs.dir }}/summary.json"
-          jq '.checks, {ok: .interventions_ok, skipped: .interventions_skipped}' "$summary"
-          jq -e '(.checks | to_entries | all(.value == true)) and .interventions_skipped == 0 and .interventions_ok == 20' "$summary"
-      - name: Compare reduced-precision interventions (relative)
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.2 layer ${{ matrix.layer }} reduced precision"
-          --reference "$V02_REFERENCE/projection_metrics.csv"
-          --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv"
-          --key intervention_id
-          --where "config_label=bf16in_fp32acc_ws|bf16in_bf16acc_ws|bf16in_bf16acc_os_seq|fp8e4m3in_fp32acc_ws"
-          --metric err_injected_perturbation_rel_l2=5e-3
-          --metric err_input_quantization_error_rel_l2=5e-3
-          --metric logit_logit_rel_l2=5e-2 --metric logit_kl_mean=5e-2
-          --metric logit_greedy_flip_count=0 --metric sim_total_cycles=0 --metric sim_num_macs=0
-      - name: Compare accumulation error (BF16 accumulators relative, FP32 accumulators bounded)
-        run: |
-          uv run python scripts/ci/compare_results.py --title "v0.2 layer ${{ matrix.layer }} BF16 accumulation" \
-            --reference "$V02_REFERENCE/projection_metrics.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
-            --key intervention_id --where "config_label=bf16in_bf16acc_ws|bf16in_bf16acc_os_seq" \
-            --metric err_accumulation_error_rel_l2=5e-3
-          uv run python scripts/ci/compare_results.py --title "v0.2 layer ${{ matrix.layer }} FP32 accumulation" \
-            --reference "$V02_REFERENCE/projection_metrics.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
-            --key intervention_id --where "config_label=bf16in_fp32acc_ws|fp8e4m3in_fp32acc_ws" \
-            --metric err_accumulation_error_rel_l2=0:1e-6
-      - name: Noise-floor injection stays at rounding level (absolute bounds)
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.2 layer ${{ matrix.layer }} noise floor"
-          --reference "$V02_REFERENCE/projection_metrics.csv"
-          --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv"
-          --key intervention_id --where config_label=fp32in_fp64acc_ws
-          --metric err_injected_perturbation_rel_l2=0:2e-6 --metric logit_kl_mean=0:1e-9
-          --metric logit_greedy_flip_count=0
-      - uses: actions/upload-artifact@v4
+          model-cache: ${{ matrix.model }}
+      - name: Run experiment
+        run: ${{ matrix.run }}
+      - name: Gate against the canonical result
+        run: scripts/ci/gates/${{ matrix.gate }}.sh out/run ${{ matrix.arg }}
+      - name: Upload outputs (wall-clock columns are reported, never gated)
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: v02-model-impact-layer-${{ matrix.layer }}
-          path: out/v02
+          name: regression-${{ matrix.id }}
+          path: out/run
           retention-days: 14
 
-  # v0.3 batch invariance (CPU, FP32, pinned revision). Calibration, all measured on the M1 that
-  # produced the reference: (a) a second independent process reproduced all 200 per-request
-  # logit SHA-256 digests and every metric exactly; (b) torch.set_num_threads(1) instead of 4
-  # changed nothing (200/200 digests equal); (c) a backend perturbation (the same experiment on
-  # MPS) changed 35/132 bitwise-equality outcomes, i.e. the invariance structure is backend-
-  # specific, while magnitudes stayed small: |d logit_max_abs_error| <= 3.24e-4,
-  # |d logit_rel_l2| <= 5.0e-6, |d kl_mean| <= 1.7e-10, |d kl_max| <= 3.2e-9, flips 0 on both.
-  # Magnitude bounds below are ~10x (c), absolute because the reference value is often exactly 0.
-  # Flip counts are exact: the smallest reference top-1/top-2 margin (8.0e-3) is 14x the largest
-  # observed logit deviation (5.6e-4). The bitwise structure is compared exactly in its own step:
-  # it is the experiment's primary result and was exact under (a) and (b), but it depends on the
-  # BLAS/SDPA kernels of the runner image (macOS 15 Accelerate vs the macOS 27 reference machine).
-  # It was confirmed on GitHub (macos-15-arm64): validity and magnitudes pass against the M1
-  # reference, the bitwise structure does not, and two runner runs agree bitwise. The structure is
-  # therefore gated against results/ci_reference/macos-15-arm64/batch_invariance (PROVENANCE.md).
-  v03-batch-invariance:
-    name: v0.3 batch invariance (CPU)
-    runs-on: macos-15
-    timeout-minutes: 30
+  gate:
+    name: Regression gate
+    needs: regression
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # list this run's job results for the summary
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - name: Cache Hugging Face model
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: hf-smollm2-135m-93efa2f0
-      - name: Install
-        run: uv sync
-      - name: Run batch-invariance experiment (CPU, FP32, pinned model revision)
-        run: >
-          uv run python scripts/run_batch_invariance.py
-          --revision "$MODEL_REVISION" --output-root out/v03
-      - name: Locate result directory
-        id: result
-        run: echo "dir=$(ls -d out/v03/experiment_*)" >> "$GITHUB_OUTPUT"
-      - name: Validity checks must all pass (run-to-run determinism, revisit, trace controls)
-        run: |
-          summary="${{ steps.result.outputs.dir }}/summary.json"
-          jq '.checks, .attribution_status' "$summary"
-          jq -e '(.checks | to_entries | all(.value == true)) and .attribution_status.trace_control_failures == 0' "$summary"
-      - name: Compare deviation magnitudes and flips (absolute bounds, exact flips)
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.3 deviation magnitudes"
-          --reference "$V03_REFERENCE/comparisons.csv"
-          --candidate "${{ steps.result.outputs.dir }}/comparisons.csv"
-          --key comparison_id --require-all
-          --metric logit_max_abs_error=0:3.3e-3 --metric logit_rel_l2=0:5e-5
-          --metric kl_mean=0:2e-9 --metric kl_max=0:3.2e-8
-          --metric greedy_flip_count=0 --metric num_positions=0 --metric non_finite_count=0
-      # The bitwise structure on the runner differs from the M1 reference (32/132 bitwise_equal
-      # outcomes) and is itself reproducible (runs 46251028835 and 46259471598 bitwise identical),
-      # so it is gated exactly against a runner reference; see its PROVENANCE.md.
-      - name: Compare bitwise invariance structure (exact, against the runner reference)
+      - name: Summarise capability results
         env:
-          V03_RUNNER_REFERENCE: results/ci_reference/macos-15-arm64/batch_invariance
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.regression.result }}
         run: |
-          status=0
-          uv run python scripts/ci/compare_results.py --title "v0.3 bitwise invariance per comparison" \
-            --reference "$V03_RUNNER_REFERENCE/comparisons.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/comparisons.csv" \
-            --key comparison_id --require-all \
-            --metric bitwise_equal=0 --metric positions_differing=0 || status=1
-          uv run python scripts/ci/compare_results.py --title "v0.3 first source operation" \
-            --reference "$V03_RUNNER_REFERENCE/attribution.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/attribution.csv" \
-            --key comparison_id --require-all \
-            --metric first_source_op=0 --metric trace_control_passed=0 || status=1
-          uv run python scripts/ci/compare_results.py --title "v0.3 kernel probe" \
-            --reference "$V03_RUNNER_REFERENCE/kernel_probe.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/kernel_probe.csv" \
-            --key module,rows --require-all --metric bitwise_equal=0 || status=1
-          exit "$status"
-      - name: Report bitwise structure against the M1 reference (informational, not gated)
-        continue-on-error: true
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.3 bitwise invariance vs M1 (report)"
-          --reference "$V03_REFERENCE/comparisons.csv"
-          --candidate "${{ steps.result.outputs.dir }}/comparisons.csv"
-          --key comparison_id --require-all
-          --metric bitwise_equal=0 --metric positions_differing=0
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: v03-batch-invariance
-          path: out/v03
-          retention-days: 14
-
-  # v0.4 model-level arithmetic impact (CPU, FP32, pinned revision, 18 configurations x q_proj,
-  # down_proj, sharded by layer: 36 interventions per shard). Calibration on the reference M1:
-  # (a) a second independent CPU process reproduced projection_metrics.csv, layer_propagation.csv
-  # and logits_metrics.json exactly; (b) a backend perturbation (the same 108 interventions on MPS)
-  # moved projection error metrics by at most 8.9e-4 relative (injected, quantisation and BF16 /
-  # Hopper accumulation error), logit rel L2 by at most 1.03e-2, mean KL by at most 2.3e-2
-  # relative, and left flips, MAC / promotion / random-bit counts unchanged. FP64-accumulation
-  # rows have accumulation error exactly 0 on both backends; FP32-accumulation rows are at
-  # rounding level (<= 5.2e-7) and get an absolute bound. Tolerances below keep about a 5x margin.
-  v04-arithmetic-impact:
-    name: v0.4 arithmetic impact (layer ${{ matrix.layer }})
-    runs-on: macos-15
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        layer: [0, 15, 29]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - name: Cache Hugging Face model
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: hf-smollm2-135m-93efa2f0
-      - name: Install
-        run: uv sync
-      - name: Run interventions (CPU, FP32, pinned model revision, v0.4 configuration set)
-        run: >
-          uv run python scripts/run_model_impact.py
-          --revision "$MODEL_REVISION" --config-set v0.4 --layers ${{ matrix.layer }}
-          --projections q_proj,down_proj --no-figures --output-root out/v04
-      - name: Locate result directory
-        id: result
-        run: echo "dir=$(ls -d out/v04/experiment_*)" >> "$GITHUB_OUTPUT"
-      - name: Validity checks must all pass (determinism, control, upstream, repeat)
-        run: |
-          summary="${{ steps.result.outputs.dir }}/summary.json"
-          jq '.checks, {ok: .interventions_ok, skipped: .interventions_skipped}' "$summary"
-          jq -e '(.checks | to_entries | all(.value == true)) and .interventions_skipped == 0 and .interventions_ok == 36' "$summary"
-      - name: Compare errors, logit impact, flips and operation counts
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} all configurations"
-          --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv"
-          --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv"
-          --key intervention_id
-          --metric err_injected_perturbation_rel_l2=5e-3
-          --metric err_input_quantization_error_rel_l2=5e-3
-          --metric logit_logit_rel_l2=5e-2 --metric logit_kl_mean=1e-1:1e-9
-          --metric logit_greedy_flip_count=0 --metric sim_num_macs=0
-      - name: Compare accumulation error by accumulator class
-        run: |
-          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} Hopper-inspired and BF16 accumulation" \
-            --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
-            --key intervention_id \
-            --where "config_label=fp8t_hopper_nc16|fp8t_hopper_nc32|fp8t_hopper_nc64|fp8t_hopper_nc128|fp8t_hopper_nc256|fp8t_hopper_ncinf|bf16_bf16acc_seq_rne|bf16_bf16acc_seq_sr|bf16_bf16acc_seq_kahan|bf16_bf16acc_chunk16_rne" \
-            --metric err_accumulation_error_rel_l2=5e-3
-          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} Hopper-inspired counts" \
-            --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
-            --key intervention_id --where "config_label=fp8t_hopper_nc16|fp8t_hopper_nc32|fp8t_hopper_nc64|fp8t_hopper_nc128|fp8t_hopper_nc256|fp8t_hopper_ncinf" \
-            --metric sim_promotions=0 --metric sim_promotion_fp32_adds=0 --metric sim_alignment_groups=0
-          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} FP64 accumulation (exactly zero)" \
-            --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
-            --key intervention_id \
-            --where "config_label=fp8t_fp64acc|bf16_fp64acc|fp8e4m3_fp64acc|mxfp8e4m3_fp64acc|mxfp4_fp64acc|nvfp4_fp64acc|nvfp4w2d_fp64acc" \
-            --metric err_accumulation_error_rel_l2=0
-          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} FP32 accumulation (rounding level)" \
-            --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv" \
-            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
-            --key intervention_id --where config_label=bf16_fp32acc_seq_rne \
-            --metric err_accumulation_error_rel_l2=0:1e-6
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: v04-arithmetic-impact-layer-${{ matrix.layer }}
-          path: out/v04
-          retention-days: 14
-
-  # v0.4 matmul-level study (NumPy only, seeded, no model). Calibration on the reference M1: a
-  # second process reproduced study.csv byte for byte. Quantisation and the emulated accumulators
-  # use element-wise NumPy operations (the Hopper group sum is exact), so only the FP64 BLAS
-  # reference products (`@`) can move across platforms, at last-bit level. Error metrics therefore
-  # use rtol 1e-6 plus atol 1e-12 (for rows whose reference error is exactly 0); counts, labels
-  # and configuration columns are exact.
-  v04-arithmetic-study:
-    name: v0.4 arithmetic study (matmul level)
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - name: Install
-        run: uv sync
-      - name: Run the seeded study
-        run: uv run python scripts/run_arithmetic_study.py --output-root out/v04_study
-      - name: Locate result directory
-        id: result
-        run: echo "dir=$(ls -d out/v04_study/experiment_*)" >> "$GITHUB_OUTPUT"
-      - name: Compare error metrics (near exact)
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.4 study errors"
-          --reference "$V04_STUDY_REFERENCE/study.csv"
-          --candidate "${{ steps.result.outputs.dir }}/study.csv"
-          --key row_id --require-all
-          --metric operand_a_rel_l2=1e-6:1e-12 --metric operand_a_rel_l2_non_outlier=1e-6:1e-12
-          --metric quant_rel_l2=1e-6:1e-12 --metric accum_rel_l2=1e-6:1e-12
-          --metric total_rel_l2=1e-6:1e-12 --metric accum_max_norm_rel=1e-6:1e-12
-      - name: Compare counts and labels (exact)
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.4 study counts"
-          --reference "$V04_STUDY_REFERENCE/study.csv"
-          --candidate "${{ steps.result.outputs.dir }}/study.csv"
-          --key row_id --require-all
-          --metric operand_a_saturated_fraction=0 --metric num_macs=0 --metric promotions=0
-          --metric promotions_per_mac=0 --metric adds_per_mac=0 --metric standard_format=0
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: v04-arithmetic-study
-          path: out/v04_study
-          retention-days: 14
-
-  # v0.5 mitigation (CPU, FP32, pinned revision, all 210 decoder projections per plan, one
-  # strategy family per shard; the noise-floor plan runs in every shard). Calibration on the
-  # reference M1 against the canonical run:
-  # (a) a second CPU process, run as these three family shards, reproduced every non-wall-clock
-  #     cell of plans.csv, sensitivity.csv, selections.csv and unit_metrics.csv exactly (0 of
-  #     about 203k cells differ), so sharding is independent and same-platform repeats are bitwise;
-  # (b) a backend perturbation (the whole experiment on MPS) left every cost_* column, unit count,
-  #     overridden-unit digest, budget selection (plan id, cost, calibration flip rate, held-out
-  #     verdict) and all 840 single-projection flip counts unchanged. Metrics of whole-model plans
-  #     are chaotic under that perturbation: with all 210 projections rounding activations to BF16,
-  #     FP32-level input differences flip rounding decisions and the flips cascade. Max ratio
-  #     max(c,r)/min(c,r), calibration plans: mean KL 1.414, logit rel L2 1.218, median local
-  #     errors <= 1.010 (FP64-accumulation rows exactly 0 on both); single-projection profiles:
-  #     KL 1.080, logit rel L2 1.035, local errors <= 1.0019; selections: KL 1.031, held-out KL
-  #     1.865, held-out flip rate +-1 flip. Plan flip counts moved by up to 4 of 80 and the FP8
-  #     frontier membership changed (its plans are within prompt noise), so neither is gated;
-  #     held-out outcomes are gated through selections.csv.
-  # Ratio bounds below use --ratio (symmetric, bounded below, see scripts/ci/compare_results.py)
-  # with 5x to 10x margin on the observed deviation (ratio - 1). Wall-clock columns are uploaded
-  # as artifacts and never compared.
-  v05-mitigation:
-    name: v0.5 mitigation (${{ matrix.family }})
-    runs-on: macos-15
-    timeout-minutes: 75 # reference M1: 8.5 min (fp8-promotion) to 17.5 min per family
-    strategy:
-      fail-fast: false
-      matrix:
-        family: [bf16-accumulation, fp8-promotion, weight-format]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - name: Cache Hugging Face model
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: hf-smollm2-135m-93efa2f0
-      - name: Install
-        run: uv sync
-      - name: Run one strategy family (CPU, FP32, pinned model revision, all 210 projections)
-        run: >
-          uv run python scripts/run_mitigation.py
-          --revision "$MODEL_REVISION" --families ${{ matrix.family }}
-          --no-figures --output-root out/v05
-      - name: Locate result directory
-        id: result
-        run: echo "dir=$(ls -d out/v05/experiment_*)" >> "$GITHUB_OUTPUT"
-      - name: Validity checks must all pass (determinism, all-hooks control, repeat, upstream)
-        run: |
-          summary="${{ steps.result.outputs.dir }}/summary.json"
-          jq '.checks, {skipped: .skipped, scope_units: .scope_units, full: .full_decoder_coverage}' "$summary"
-          jq -e '(.checks | to_entries | all(.value == true)) and (.skipped | length) == 0 and .scope_units == 210 and .full_decoder_coverage == true' "$summary"
-      # Calibration on the GitHub runner (macos-15-arm64 20261123; runs 46251028835 and
-      # 46259471598 bitwise identical to each other in every CSV), against the M1 reference:
-      # - budget selections (plan, cost, held-out verdict) unchanged in all three families;
-      # - ranked plans: one unit swaps at the k boundary in 3 bf16-accumulation plans (single-unit
-      #   KL differs by 0.03% to 1.2% between the swapped units), which changes the overridden-unit
-      #   digest and, for one plan, cost_overridden_mac_fraction by 0.9%. Ranked-plan unit sets
-      #   are therefore not gated across platforms; scripts/ci/check_plan_selection.py checks
-      #   instead that every ranked plan follows from the run's own sensitivity ranking;
-      # - noise-floor plan median injected error 3.13e-7 vs 4.23e-7 (FP32 rounding level), so its
-      #   ratio floor is 1e-6; every other plan's median injected error is >= 1e-4;
-      # - single-projection profiles: max ratio KL 1.229, logit rel L2 1.241, local errors 1.0102
-      #   (all in bf16-accumulation), larger than the MPS perturbation. Bounds keep a 4x to 5x margin.
-      # Comparison steps run even if an earlier one fails, so one run reports every gate.
-      - name: Compare plan structure and analytical cost (exact; uniform and noise-floor plans)
-        if: ${{ !cancelled() && steps.result.outcome == 'success' }}
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} plan structure and cost"
-          --reference "$V05_REFERENCE/plans.csv"
-          --candidate "${{ steps.result.outputs.dir }}/plans.csv"
-          --key plan_id,prompt_set --require-all
-          --where prompt_set=calibration --where "family=${{ matrix.family }}|reference"
-          --where "kind=uniform|noise_floor"
-          --metric kind=0 --metric k=0 --metric base_config=0 --metric upgrade_config=0
-          --metric units_in_scope=0 --metric units_overridden=0 --metric overridden_units_digest=0
-          --metric cost_total_num_macs=0 --metric cost_total_activation_storage_bits=0
-          --metric cost_total_acc_adds=0 --metric cost_total_acc_add_bits=0
-          --metric cost_total_promotion_fp32_adds=0 --metric cost_total_random_bits=0
-          --metric cost_total_weight_storage_bits=0 --metric cost_total_weight_params=0
-          --metric cost_total_outputs=0 --metric cost_weight_bits_per_param=0
-          --metric cost_acc_add_bits_per_mac=0 --metric cost_acc_state_bits_per_output=0
-          --metric cost_promotion_fp32_adds_per_mac=0 --metric cost_random_bits_per_mac=0
-          --metric cost_overridden_mac_fraction=0
-      - name: Compare ranked plan structure (exact; ranking-independent columns)
-        if: ${{ !cancelled() && steps.result.outcome == 'success' }}
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} ranked plan structure"
-          --reference "$V05_REFERENCE/plans.csv"
-          --candidate "${{ steps.result.outputs.dir }}/plans.csv"
-          --key plan_id,prompt_set --require-all
-          --where prompt_set=calibration --where "family=${{ matrix.family }}"
-          --where "kind=selective|reverse_control"
-          --metric kind=0 --metric k=0 --metric base_config=0 --metric upgrade_config=0
-          --metric units_in_scope=0 --metric units_overridden=0
-          --metric cost_total_num_macs=0 --metric cost_total_weight_params=0
-          --metric cost_total_outputs=0
-      - name: Ranked plans follow the run's own sensitivity ranking
-        if: ${{ !cancelled() && steps.result.outcome == 'success' }}
-        run: uv run python scripts/ci/check_plan_selection.py "${{ steps.result.outputs.dir }}"
-      - name: Compare whole-model plan accuracy (calibration prompts, ratio bounds)
-        if: ${{ !cancelled() && steps.result.outcome == 'success' }}
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} plan accuracy"
-          --reference "$V05_REFERENCE/plans.csv"
-          --candidate "${{ steps.result.outputs.dir }}/plans.csv"
-          --key plan_id,prompt_set --require-all
-          --where prompt_set=calibration --where "family=${{ matrix.family }}|reference"
-          --ratio logit_kl_mean=4 --ratio logit_logit_rel_l2=2.5
-          --ratio err_injected_rel_l2_median=1.1:1e-6
-          --ratio err_quantization_rel_l2_median=1.1:1e-12
-          --ratio err_accumulation_rel_l2_median=1.1:1e-12
-      - name: Compare single-projection sensitivity profiles
-        if: ${{ !cancelled() && steps.result.outcome == 'success' }}
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} sensitivity"
-          --reference "$V05_REFERENCE/sensitivity.csv"
-          --candidate "${{ steps.result.outputs.dir }}/sensitivity.csv"
-          --key family,base_config,unit --require-all --where "family=${{ matrix.family }}"
-          --metric num_macs=0 --metric greedy_flip_count=0 --metric upstream_unchanged=0
-          --ratio kl_mean=2:1e-12 --ratio logit_rel_l2=2
-          --ratio injected_rel_l2=1.05:1e-12 --ratio quantization_rel_l2=1.05:1e-12
-          --ratio accumulation_rel_l2=1.05:1e-12
-      - name: Compare budget selections and held-out validation
-        if: ${{ !cancelled() && steps.result.outcome == 'success' }}
-        run: >
-          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} selections"
-          --reference "$V05_REFERENCE/selections.csv"
-          --candidate "${{ steps.result.outputs.dir }}/selections.csv"
-          --key family,budget --require-all --where "family=${{ matrix.family }}"
-          --metric plan_id=0 --metric cost_axis=0 --metric cost=0 --metric max_kl_mean=0
-          --metric max_flip_rate=0 --metric greedy_flip_rate=0 --metric holdout_satisfied=0
-          --metric holdout_greedy_flip_rate=0:0.062
-          --ratio kl_mean=1.2 --ratio holdout_kl_mean=6
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: v05-mitigation-${{ matrix.family }}
-          path: out/v05 # includes measured wall-clock columns; reported, never gated
-          retention-days: 14
-
-  v10-conformance:
-    name: v1.0 log-probability conformance (CPU paths)
-    runs-on: macos-15
-    timeout-minutes: 30 # reference M1: about 4 min, 2.7 GB peak RSS
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-      - name: Cache Hugging Face model
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: hf-smollm2-135m-93efa2f0
-      - name: Install
-        run: uv sync
-      # The canonical run also has three MPS paths; hosted runners have no usable MPS device, so
-      # CI re-runs the seven CPU candidates. The CLI exits 1 if any comparison is invalid.
-      - name: Run the CPU conformance audit from the installed CLI (pinned revision)
-        run: >
-          uv run systolic-drift audit --revision "$MODEL_REVISION" --generate-tokens 16
-          --candidate decode:prefill=1 --candidate chunk8:prefill=8
-          --candidate bf16:dtype=bfloat16 --candidate bf16_decode:dtype=bfloat16,prefill=1
-          --candidate fp16:dtype=float16
-          --candidate emu_bf16_fp32acc:emulate=bf16_fp32acc_seq_rne
-          --candidate emu_bf16_bf16acc_chunk16:emulate=bf16_bf16acc_chunk16_rne
-          --no-figures --output-root out/v10
-      - name: Locate result directory
-        id: result
-        run: echo "dir=$(ls -d out/v10/experiment_*)" >> "$GITHUB_OUTPUT"
-      - name: Validity (every path bitwise run-to-run deterministic) and identical scored tokens
-        run: |
-          dir="${{ steps.result.outputs.dir }}"
-          jq -e '.all_valid == true and .num_sequences == 8 and .num_scored_tokens == 281' "$dir/summary.json"
-          # Same greedy continuations and token ids as the committed reference.
-          jq -S '[.workload.scored_sequences[] | {sequence_id, input_ids}]' "$V10_REFERENCE/manifest.json" > /tmp/ref_tokens.json
-          jq -S '[.workload.scored_sequences[] | {sequence_id, input_ids}]' "$dir/manifest.json" > /tmp/cand_tokens.json
-          diff /tmp/ref_tokens.json /tmp/cand_tokens.json
-      - name: Compare conformance metrics with calibrated tolerances
-        run: scripts/ci/check_conformance.sh "$V10_REFERENCE" "${{ steps.result.outputs.dir }}"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: v10-conformance
-          path: out/v10 # includes measured wall-clock columns; reported, never gated
-          retention-days: 14
+          {
+            echo "## Numerical regression"
+            echo
+            echo "| Capability | Result |"
+            echo "| --- | --- |"
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+              --jq '.jobs[] | select(.name != "Regression gate") | "| \(.name) | \(.conclusion // .status) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "regression matrix: $RESULT"
+          test "$RESULT" = success

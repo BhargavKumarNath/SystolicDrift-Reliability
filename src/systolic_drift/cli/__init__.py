@@ -35,6 +35,8 @@ class Command:
     add_arguments: Callable[[argparse.ArgumentParser], None]
     run: RunFn
     reproducible: bool = False
+    # Name of a nargs="*" positional that receives every token after the first "--".
+    passthrough: str | None = None
 
 
 def _with_root(
@@ -72,7 +74,11 @@ COMMANDS: dict[str, Command] = {
         configs.SUMMARY, configs.__doc__, configs.add_arguments, configs.run
     ),
     reproduce.NAME: Command(
-        reproduce.SUMMARY, reproduce.__doc__, reproduce.add_arguments, reproduce.run
+        reproduce.SUMMARY,
+        reproduce.__doc__,
+        reproduce.add_arguments,
+        reproduce.run,
+        passthrough="overrides",
     ),
     reproduce.DIFF_NAME: Command(
         reproduce.DIFF_SUMMARY,
@@ -119,5 +125,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     cmd.add_arguments(p)
-    parsed = p.parse_args(rest)
+    # Commands with a pass-through positional take everything after the first "--" verbatim.
+    # Split here instead of relying on argparse: before Python 3.12 a "--" followed by
+    # option-like tokens is not consumed by a trailing nargs="*" positional ("unrecognized
+    # arguments: -- --top-k 3" on 3.10 and 3.11).
+    passthrough = cmd.passthrough
+    if passthrough and "--" in rest:
+        cut = rest.index("--")
+        parsed = p.parse_args(rest[:cut])
+        setattr(parsed, passthrough, [*getattr(parsed, passthrough), *rest[cut + 1 :]])
+    else:
+        parsed = p.parse_args(rest)
     return cmd.run(parsed, rest)[0]

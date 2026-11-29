@@ -2,10 +2,10 @@ version: 2
 updates:
   # Keep workflow actions current (security fixes, runtime deprecations).
   - package-ecosystem: github-actions
-    directory: /
+    directories: ["/", "/.github/actions/*"] # workflows and the shared setup action
     schedule:
       interval: weekly
-  # Python dependencies are locked in uv.lock; numerical-regression catches behaviour changes.
+  # Python dependencies are locked in uv.lock; the numerical regression workflow catches behaviour changes.
   - package-ecosystem: uv
     directory: /
     schedule:
