@@ -586,14 +586,14 @@ def run_model_impact(
 # --------------------------------------------------------------------------------------------
 
 
-def _package_version() -> str:
+def package_version() -> str:
     try:
         return metadata.version("systolic-drift")
     except metadata.PackageNotFoundError:
         return "unknown"
 
 
-def _git_state() -> dict[str, Any]:
+def git_state() -> dict[str, Any]:
     cwd = Path(__file__).resolve().parent
 
     def git(*args: str) -> str | None:
@@ -615,6 +615,65 @@ def _git_state() -> dict[str, Any]:
     return {"commit": commit, "dirty": None if status is None else bool(status)}
 
 
+def environment_metadata(device: str, deterministic_algorithms: bool) -> dict[str, Any]:
+    """Software and backend versions relevant to numerical reproducibility."""
+    import transformers
+
+    return {
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "torch": torch.__version__,
+        "transformers": transformers.__version__,
+        "numpy": np.__version__,
+        "torch_num_threads": torch.get_num_threads(),
+        "deterministic_algorithms": deterministic_algorithms,
+        "device": device,
+        "mps_available": bool(torch.backends.mps.is_available()),
+    }
+
+
+def model_metadata(
+    *,
+    model: nn.Module,
+    model_id: str,
+    requested_revision: str | None,
+    resolved_revision: str | None,
+    model_dtype: str,
+    tokenizer_info: dict[str, Any],
+) -> dict[str, Any]:
+    """Model identity, revision and the architecture fields that shape the computation."""
+    cfg = model.config  # type: ignore[union-attr]
+    return {
+        "model_id": model_id,
+        "requested_revision": requested_revision,
+        "resolved_revision": resolved_revision,
+        "model_type": getattr(cfg, "model_type", None),
+        "dtype": model_dtype,
+        "num_hidden_layers": getattr(cfg, "num_hidden_layers", None),
+        "hidden_size": getattr(cfg, "hidden_size", None),
+        "intermediate_size": getattr(cfg, "intermediate_size", None),
+        "vocab_size": getattr(cfg, "vocab_size", None),
+        "tie_word_embeddings": getattr(cfg, "tie_word_embeddings", None),
+        "attn_implementation": getattr(cfg, "_attn_implementation", None),
+        "tokenizer": tokenizer_info,
+    }
+
+
+def prompt_records(prompts: list[TokenizedPrompt]) -> list[dict[str, Any]]:
+    """Prompt ids, hashes and token ids; raw text only if it was explicitly retained."""
+    return [
+        {
+            "prompt_id": p.prompt_id,
+            "text_sha256": p.text_sha256,
+            "num_tokens": len(p.input_ids),
+            "input_ids": list(p.input_ids),
+            **({"text": p.text} if p.text is not None else {}),
+        }
+        for p in prompts
+    ]
+
+
 def build_manifest(
     *,
     model: nn.Module,
@@ -631,39 +690,19 @@ def build_manifest(
     tokenizer_info: dict[str, Any],
 ) -> dict[str, Any]:
     """Everything needed to reproduce the experiment. Raw prompt text only if it was retained."""
-    import transformers
-
-    cfg = model.config  # type: ignore[union-attr]
     return {
         "schema_version": SCHEMA_VERSION,
-        "systolic_drift_version": _package_version(),
-        "git": _git_state(),
-        "environment": {
-            "python": platform.python_version(),
-            "platform": platform.platform(),
-            "machine": platform.machine(),
-            "torch": torch.__version__,
-            "transformers": transformers.__version__,
-            "numpy": np.__version__,
-            "torch_num_threads": torch.get_num_threads(),
-            "deterministic_algorithms": deterministic_algorithms,
-            "device": device,
-            "mps_available": bool(torch.backends.mps.is_available()),
-        },
-        "model": {
-            "model_id": model_id,
-            "requested_revision": requested_revision,
-            "resolved_revision": resolved_revision,
-            "model_type": getattr(cfg, "model_type", None),
-            "dtype": model_dtype,
-            "num_hidden_layers": getattr(cfg, "num_hidden_layers", None),
-            "hidden_size": getattr(cfg, "hidden_size", None),
-            "intermediate_size": getattr(cfg, "intermediate_size", None),
-            "vocab_size": getattr(cfg, "vocab_size", None),
-            "tie_word_embeddings": getattr(cfg, "tie_word_embeddings", None),
-            "attn_implementation": getattr(cfg, "_attn_implementation", None),
-            "tokenizer": tokenizer_info,
-        },
+        "systolic_drift_version": package_version(),
+        "git": git_state(),
+        "environment": environment_metadata(device, deterministic_algorithms),
+        "model": model_metadata(
+            model=model,
+            model_id=model_id,
+            requested_revision=requested_revision,
+            resolved_revision=resolved_revision,
+            model_dtype=model_dtype,
+            tokenizer_info=tokenizer_info,
+        ),
         "workload": {
             "evaluation": "teacher_forced",
             "batch_size": 1,
@@ -671,16 +710,7 @@ def build_manifest(
             "use_cache": False,
             "max_seq_len": max_seq_len,
             "prompt_text_stored": any(p.text is not None for p in prompts),
-            "prompts": [
-                {
-                    "prompt_id": p.prompt_id,
-                    "text_sha256": p.text_sha256,
-                    "num_tokens": len(p.input_ids),
-                    "input_ids": list(p.input_ids),
-                    **({"text": p.text} if p.text is not None else {}),
-                }
-                for p in prompts
-            ],
+            "prompts": prompt_records(prompts),
         },
         "references": {
             "behavioural": (

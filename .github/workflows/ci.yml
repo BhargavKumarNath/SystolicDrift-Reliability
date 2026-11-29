@@ -76,7 +76,10 @@ jobs:
           /tmp/wheel-env/bin/python - <<'EOF'
           import importlib
           for name in ("systolic_drift", "systolic_drift.intervention", "systolic_drift.runtime",
-                       "systolic_drift.experiment", "systolic_drift.reporting"):
+                       "systolic_drift.experiment", "systolic_drift.reporting",
+                       "systolic_drift.batching", "systolic_drift.tracing",
+                       "systolic_drift.invariance", "systolic_drift.batch_invariance",
+                       "systolic_drift.batch_reporting"):
               mod = importlib.import_module(name)
               assert "site-packages" in mod.__file__, mod.__file__
           from importlib.metadata import version
@@ -108,5 +111,5 @@ jobs:
           key: hf-smollm2-135m-93efa2f0
       - name: Install
         run: uv sync
-      - name: Real-model intervention test
+      - name: Real-model tests (v0.2 intervention, v0.3 batch invariance)
         run: uv run pytest -m slow -ra

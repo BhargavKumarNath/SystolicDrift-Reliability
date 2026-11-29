@@ -1,5 +1,5 @@
-# Heavy numerical regression: re-run the v0.1 and v0.2 experiments and compare them against the
-# committed canonical results with calibrated tolerances.
+# Heavy numerical regression: re-run the v0.1, v0.2 and v0.3 experiments and compare them against
+# the committed canonical results with calibrated tolerances.
 #
 # Runs on Apple Silicon (macos-14, M1), the platform the reference results were produced on, with
 # the model pinned to the reference revision. Tolerances were calibrated by comparing a CPU and an
@@ -37,6 +37,7 @@ env:
   HF_HUB_DISABLE_TELEMETRY: "1"
   MODEL_REVISION: 93efa2f097d58c2a74874c7e644dbc9b0cee75a2
   V02_REFERENCE: results/model_impact/experiment_20261128T150446Z_cd7dfd45
+  V03_REFERENCE: results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7
 
 jobs:
   v01-ablation:
@@ -159,4 +160,78 @@ jobs:
         with:
           name: v02-model-impact-layer-${{ matrix.layer }}
           path: out/v02
+          retention-days: 14
+
+  # v0.3 batch invariance (CPU, FP32, pinned revision). Calibration, all measured on the M1 that
+  # produced the reference: (a) a second independent process reproduced all 200 per-request
+  # logit SHA-256 digests and every metric exactly; (b) torch.set_num_threads(1) instead of 4
+  # changed nothing (200/200 digests equal); (c) a backend perturbation (the same experiment on
+  # MPS) changed 35/132 bitwise-equality outcomes, i.e. the invariance structure is backend-
+  # specific, while magnitudes stayed small: |d logit_max_abs_error| <= 3.24e-4,
+  # |d logit_rel_l2| <= 5.0e-6, |d kl_mean| <= 1.7e-10, |d kl_max| <= 3.2e-9, flips 0 on both.
+  # Magnitude bounds below are ~10x (c), absolute because the reference value is often exactly 0.
+  # Flip counts are exact: the smallest reference top-1/top-2 margin (8.0e-3) is 14x the largest
+  # observed logit deviation (5.6e-4). The bitwise structure is compared exactly in its own step:
+  # it is the experiment's primary result and was exact under (a) and (b), but it depends on the
+  # BLAS/SDPA kernels of the runner image (macOS 14 Accelerate vs the macOS 27 reference machine).
+  # If only that step fails while validity and magnitude pass, the platform's kernel behaviour
+  # differs: record it, then regenerate the reference on the runner (see docs/BATCH_INVARIANCE.md).
+  v03-batch-invariance:
+    name: v0.3 batch invariance (CPU)
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Cache Hugging Face model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-smollm2-135m-93efa2f0
+      - name: Install
+        run: uv sync
+      - name: Run batch-invariance experiment (CPU, FP32, pinned model revision)
+        run: >
+          uv run python scripts/run_batch_invariance.py
+          --revision "$MODEL_REVISION" --output-root out/v03
+      - name: Locate result directory
+        id: result
+        run: echo "dir=$(ls -d out/v03/experiment_*)" >> "$GITHUB_OUTPUT"
+      - name: Validity checks must all pass (run-to-run determinism, revisit, trace controls)
+        run: |
+          summary="${{ steps.result.outputs.dir }}/summary.json"
+          jq '.checks, .attribution_status' "$summary"
+          jq -e '(.checks | to_entries | all(.value == true)) and .attribution_status.trace_control_failures == 0' "$summary"
+      - name: Compare deviation magnitudes and flips (absolute bounds, exact flips)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.3 deviation magnitudes"
+          --reference "$V03_REFERENCE/comparisons.csv"
+          --candidate "${{ steps.result.outputs.dir }}/comparisons.csv"
+          --key comparison_id --require-all
+          --metric logit_max_abs_error=0:3.3e-3 --metric logit_rel_l2=0:5e-5
+          --metric kl_mean=0:2e-9 --metric kl_max=0:3.2e-8
+          --metric greedy_flip_count=0 --metric num_positions=0 --metric non_finite_count=0
+      - name: Compare bitwise invariance structure (exact; platform-specific)
+        run: |
+          uv run python scripts/ci/compare_results.py --title "v0.3 bitwise invariance per comparison" \
+            --reference "$V03_REFERENCE/comparisons.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/comparisons.csv" \
+            --key comparison_id --require-all \
+            --metric bitwise_equal=0 --metric positions_differing=0
+          uv run python scripts/ci/compare_results.py --title "v0.3 first source operation" \
+            --reference "$V03_REFERENCE/attribution.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/attribution.csv" \
+            --key comparison_id --require-all \
+            --metric first_source_op=0 --metric trace_control_passed=0
+          uv run python scripts/ci/compare_results.py --title "v0.3 kernel probe" \
+            --reference "$V03_REFERENCE/kernel_probe.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/kernel_probe.csv" \
+            --key module,rows --require-all --metric bitwise_equal=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v03-batch-invariance
+          path: out/v03
           retention-days: 14

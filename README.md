@@ -6,7 +6,7 @@
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
 [![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
 [![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
-[![Tests 106 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
+[![Tests 173 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
 [![Experiments 144 runs](figures/badges/experiments.svg)](docs/REPORT.md)
 [![License MIT](figures/badges/license.svg)](LICENSE)
 [![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
@@ -19,6 +19,34 @@ SystolicDrift began as a cycle-stepped systolic array simulator investigating nu
 This repository is the next stage of that work. The original project established the numerical simulation foundation; this successor extends the investigation toward full-model numerical propagation, inference reproducibility (batch invariance), advanced accumulator and microscaling formats, numerical diagnostics, and mitigation and optimization.
 
 - **Original project (`v0.1.0`):** [BhargavKumarNath/SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift)
+
+---
+
+## Batch Invariance and Execution Paths (`v0.3`)
+
+`v0.3` asks whether the *same request* (identical weights, identical token ids, teacher-forced) gets bitwise-identical logits when only its execution context changes, and which operation first produces a difference when it does not. Each context changes one declared dimension: batch size, slot order, padding (side, amount, explicit mask), neighbouring requests at a fixed shape, or chunked KV-cache prefill. Every context is run three times (run-to-run determinism) and every non-equal comparison is traced operation by operation to the first operation whose inputs are bitwise equal but whose output differs. A kernel probe then re-runs the implicated row-wise modules on real activations at different row counts.
+
+### Results (`SmolLM2-135M`, FP32, 8 prompts, 114 contexts, 132 comparisons per backend, Apple M1)
+
+| | CPU (Accelerate) | MPS |
+| :--- | :--- | :--- |
+| Run-to-run determinism, reference revisit, trace controls | all pass (114/114 contexts) | all pass (114/114 contexts) |
+| Batch size 2, 4, 8 (equal length, no padding) | **bitwise invariant** (14/14) | **not invariant** (0/14, max 1.6e-4 logit) |
+| Different neighbours or order at a fixed shape (matched) | invariant (20/20) | invariant (20/20) |
+| Padding by 1 or 16 tokens (left/right) | not invariant (8/32 equal) | not invariant (14/32 equal) |
+| Explicit all-ones mask; full prompt through the KV-cache path | invariant (16/16) | invariant (16/16) |
+| Chunked prefill, chunk 1/4/16 | not invariant (0/22) | not invariant (0/22) |
+| First source operation (layer 0 in every case) | `attention_core` for padding and chunks; `q_proj` for single-token chunks | `k_proj` for batching (and 4 padding cases); `attention_core` for padding; `q_proj` or `input_layernorm` for chunks |
+| Greedy flips | **0/132** (max KL 4.3e-9) | **0/132** (max KL 1.9e-9) |
+
+- **Batch invariance is a backend property here.** Same model, weights, tokens and machine: CPU logits are bitwise identical at every batch size and slot, MPS logits change with batch size. Each MPS context is itself run-to-run deterministic, so this is a batch-dependent numerical difference, not random nondeterminism.
+- **Shapes, not neighbours.** Changing other requests' content at a fixed shape never changed a request (40/40 matched comparisons on both backends).
+- **The kernel probe confirms the attribution.** On CPU, `nn.Linear` per-row results change only for single-row calls; every 2 to 128 row call is row-invariant. On MPS, `k_proj` (576 to 192) changes at 16 rows and above, which is exactly the batched case.
+- **No prediction changed.** The largest deviation (5.6e-4 logit) is 14x below the smallest top-1/top-2 margin in the workload. This is a negative result for this model, FP32 and teacher forcing only.
+
+Full results: [docs/REPORT_V0_3.md](docs/REPORT_V0_3.md). Methodology, padding contract, attribution and API: [docs/BATCH_INVARIANCE.md](docs/BATCH_INVARIANCE.md). Canonical outputs: [CPU](results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7/report.md), [MPS](results/batch_invariance/experiment_20261128T234653Z_8c001952/report.md).
+
+![Per-request logit deviation by execution context (CPU)](results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7/figures/logit_deviation_by_context.png)
 
 ---
 
@@ -185,6 +213,8 @@ systolic-drift/
 ├── docs/REPORT.md            # v0.1 write-up: matmul-level drift study
 ├── docs/REPORT_V0_2.md       # v0.2 write-up: model-level numerical impact
 ├── docs/MODEL_IMPACT.md      # v0.2 methodology, metric definitions, scope and API
+├── docs/REPORT_V0_3.md       # v0.3 write-up: batch invariance and execution paths
+├── docs/BATCH_INVARIANCE.md  # v0.3 methodology, terminology, padding contract, attribution, API
 ├── docs/IMPLEMENTATION_STATUS.md  # Verified milestone progress
 ├── pyproject.toml            # Dependencies (numpy, torch, transformers, pytest, matplotlib)
 ├── src/systolic_drift/
@@ -197,20 +227,30 @@ systolic-drift/
 │   ├── intervention.py       # v0.2 runtime: nn.Linear forward hook (control / intervention)
 │   ├── runtime.py            # v0.2 runtime: Llama adapter, explicit projection paths, forwards
 │   ├── experiment.py         # v0.2 baseline/control/intervention orchestration and manifest
-│   └── reporting.py          # v0.2 result directory, figures and report.md
+│   ├── reporting.py          # v0.2 result directory, figures and report.md
+│   ├── batching.py           # v0.3 runtime: padded batches, chunked KV-cache prefill, kernel probe
+│   ├── tracing.py            # v0.3 runtime: read-only per-operation tracer, Llama dataflow graph
+│   ├── invariance.py         # v0.3 analysis: bitwise comparison, run-to-run, op attribution
+│   ├── batch_invariance.py   # v0.3 contexts, determinism checks, comparisons, manifest
+│   └── batch_reporting.py    # v0.3 result directory, figures and report.md
 ├── scripts/
 │   ├── run_experiments.py    # Executes 144-run ablation sweep -> CSV/JSON
 │   ├── make_charts.py        # Generates comparison charts -> figures/
 │   ├── run_model_impact.py   # v0.2 model-level experiment -> results/model_impact/
+│   ├── run_batch_invariance.py  # v0.3 batch-invariance experiment -> results/batch_invariance/
 │   └── analyze_position_sensitivity.py  # v0.2 post-hoc position/depth analysis
 ├── tests/
 │   ├── test_simulator.py     # Rounding, single-tile equivalence, edge shapes, cancellation probes
 │   ├── test_metrics.py       # Analytical metric checks and non-finite edge cases
 │   ├── test_model_metrics.py # Analytical logit/KL/top-k/margin/error-budget checks
 │   ├── test_intervention.py  # Hook mechanics on toy modules: bias, shapes, ordering, cleanup
-│   └── test_model_impact.py  # Tiny local Llama integration tests (+ optional SmolLM2 test)
+│   ├── test_model_impact.py  # Tiny local Llama integration tests (+ optional SmolLM2 test)
+│   ├── test_batching.py      # v0.3 padding, chunked prefill, tracer, planted-source attribution
+│   ├── test_invariance.py    # v0.3 analytical analysis checks + simulator row invariance
+│   └── test_batch_invariance.py  # v0.3 experiment on tiny local Llama (+ optional SmolLM2 test)
 ├── prompts/smoke_v0_2.jsonl  # Fixed 4-prompt workload for v0.2
-├── results/                  # v0.1 ablation CSV/JSON and v0.2 model_impact/ experiment directories
+├── prompts/batch_v0_3.jsonl  # Fixed 8-prompt workload for v0.3
+├── results/                  # v0.1 ablation, v0.2 model_impact/ and v0.3 batch_invariance/ results
 └── figures/                  # Generated PNG charts and README SVG badges
 ```
 
@@ -226,7 +266,7 @@ uv sync    # Python 3.12 (.python-version), locked dependencies (uv.lock)
 
 ### 2. Run Unit Tests (offline safe)
 
-106 tests cover IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, and the v0.2 hook, analysis and experiment paths on tiny locally constructed models, and the CI comparator. One extra test loads `SmolLM2-135M` and is opt-in:
+173 tests cover IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, the v0.2 hook, analysis and experiment paths, the v0.3 padding contract, chunked prefill, tracer, planted-source attribution and kernel probe on tiny locally constructed models, and the CI comparator. Two extra tests load `SmolLM2-135M` and are opt-in:
 
 ```bash
 uv run pytest
@@ -254,11 +294,12 @@ uv run python scripts/make_charts.py
 | `ci.yml` (every push and PR) | `lint` | Ubuntu | `ruff check` and `ruff format --check` over the whole repository |
 | | `test` | Ubuntu (Python 3.10 to 3.13), macOS 14 arm64 (3.12) | Full offline suite on tiny local models |
 | | `package` | Ubuntu | `uv.lock` freshness, sdist/wheel build, clean-venv install and import |
-| | `integration` | Ubuntu | Real SmolLM2-135M intervention test (model cached) |
+| | `integration` | Ubuntu | Real SmolLM2-135M tests: v0.2 intervention and v0.3 batch-invariance smoke (model cached) |
 | `numerical-regression.yml` (main, nightly, manual) | `v01-ablation` | macOS 14 arm64 | Re-runs the 144-run v0.1 ablation and compares it with `results/ablation_summary.csv` |
 | | `v02-model-impact` (3 shards) | macOS 14 arm64 | Re-runs all 60 v0.2 interventions at the pinned model revision, requires every validity check to pass, and compares with the committed canonical results |
+| | `v03-batch-invariance` | macOS 14 arm64 | Re-runs the v0.3 CPU experiment, requires run-to-run determinism, reference revisit and trace controls, then compares deviation magnitudes (absolute bounds), flips (exact) and the bitwise invariance structure, first source operations and kernel probe (exact, platform-specific) |
 
-Regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
+v0.3 tolerances were calibrated the same way: a second process and a 1-thread run reproduced every logit digest exactly, and the MPS run bounded magnitude drift (`3.2e-4` logit, `3.2e-9` KL; CI uses about 10x). The bitwise structure step is exact and depends on the runner's BLAS/SDPA kernels; see [docs/BATCH_INVARIANCE.md](docs/BATCH_INVARIANCE.md#continuous-integration) for what to do if only that step fails. v0.2 regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
 
 ### 5. Run the v0.2 Model-Level Experiment
 
@@ -268,4 +309,14 @@ Needs `HuggingFaceTB/SmolLM2-135M` (downloaded on first use, about 270 MB). Defa
 uv run python scripts/run_model_impact.py
 uv run python scripts/run_model_impact.py --layers 29 --projections down_proj --configs bf16in_bf16acc_ws,bf16in_bf16acc_os_seq
 uv run python scripts/run_model_impact.py --help
+```
+
+### 6. Run the v0.3 Batch-Invariance Experiment
+
+Needs `HuggingFaceTB/SmolLM2-135M`. Default: 8 prompts, 114 contexts, about 72 s and 1.4 GB peak RSS on an M1 CPU (MPS: about 150 s, 1.9 GB peak footprint):
+
+```bash
+uv run python scripts/run_batch_invariance.py
+uv run python scripts/run_batch_invariance.py --device mps
+uv run python scripts/run_batch_invariance.py --help
 ```

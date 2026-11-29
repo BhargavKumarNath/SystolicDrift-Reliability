@@ -1,0 +1,8 @@
+{"id": "factual_capitals", "text": "The capital of France is Paris, and the capital of Germany is"}
+{"id": "code_fibonacci", "text": "def fibonacci(n):\n    if n < 2:\n        return n\n    return fibonacci(n - 1) +"}
+{"id": "science_boiling", "text": "Water boils at 100 degrees Celsius at sea level. At higher altitudes, the boiling point is"}
+{"id": "narrative_village", "text": "Once upon a time, in a small village by the sea, there lived an old fisherman who"}
+{"id": "math_arithmetic", "text": "Question: What is 17 multiplied by 3? Answer:"}
+{"id": "list_planets", "text": "The planets of the solar system, in order from the Sun, are Mercury, Venus, Earth, Mars, Jupiter,"}
+{"id": "instructions_recipe", "text": "To make a simple tomato sauce, first heat olive oil in a pan, then add chopped garlic and"}
+{"id": "dialogue_greeting", "text": "A: Good morning! How was your weekend?\nB: It was great, thanks. We went hiking and"}

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systolic-drift"
-version = "0.2.0"
-description = "Numerical reliability and diagnostics for LLM execution: systolic-array arithmetic simulation and model-level numerical impact"
+version = "0.3.0"
+description = "Numerical reliability and diagnostics for LLM execution: systolic-array arithmetic simulation, model-level numerical impact and batch-invariance analysis"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
