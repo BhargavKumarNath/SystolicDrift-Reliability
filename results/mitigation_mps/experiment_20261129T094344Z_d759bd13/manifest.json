@@ -1,0 +1,986 @@
+{
+  "experiment_id": "20261129T094344Z_d759bd13",
+  "schema_version": "0.5",
+  "experiment": "mitigation",
+  "systolic_drift_version": "0.5.0",
+  "git": {
+    "commit": "1bd83e31dfda260d5075d655a902e98c9e422d52",
+    "dirty": true
+  },
+  "environment": {
+    "python": "3.12.15",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "numpy": "2.5.5",
+    "torch_num_threads": 4,
+    "deterministic_algorithms": true,
+    "device": "mps",
+    "mps_available": true
+  },
+  "model": {
+    "model_id": "HuggingFaceTB/SmolLM2-135M",
+    "requested_revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "resolved_revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "model_type": "llama",
+    "dtype": "float32",
+    "num_hidden_layers": 30,
+    "hidden_size": 576,
+    "intermediate_size": 1536,
+    "vocab_size": 49152,
+    "tie_word_embeddings": true,
+    "attn_implementation": "sdpa",
+    "tokenizer": {
+      "class": "GPT2Tokenizer",
+      "add_special_tokens": true,
+      "bos_token_id": 0
+    }
+  },
+  "workload": {
+    "evaluation": "teacher_forced",
+    "batch_size": 1,
+    "padding": "none (one sequence per forward pass)",
+    "use_cache": false,
+    "max_seq_len": 32,
+    "prompt_text_stored": false,
+    "calibration_prompts": [
+      {
+        "prompt_id": "factual_capitals",
+        "text_sha256": "4231f0235c7a79bf8ec5205f17e4dd81f963c3aa7de169a002cc843bc09657cd",
+        "num_tokens": 13,
+        "input_ids": [
+          504,
+          3575,
+          282,
+          4649,
+          314,
+          7042,
+          28,
+          284,
+          260,
+          3575,
+          282,
+          4521,
+          314
+        ]
+      },
+      {
+        "prompt_id": "code_fibonacci",
+        "text_sha256": "48aa67bde9676ba8a73eb2207bc01c6ed388c1c3ef1550e24c0832526b437657",
+        "num_tokens": 27,
+        "input_ids": [
+          1604,
+          3987,
+          46477,
+          24,
+          94,
+          727,
+          472,
+          585,
+          304,
+          2067,
+          216,
+          34,
+          42,
+          448,
+          1003,
+          304,
+          472,
+          1003,
+          3987,
+          46477,
+          24,
+          94,
+          731,
+          216,
+          33,
+          25,
+          1232
+        ]
+      },
+      {
+        "prompt_id": "science_boiling",
+        "text_sha256": "8c1e8387f6a92ef93e4813064a7de487529e6f88307f6978d221eb7f5d4a6248",
+        "num_tokens": 21,
+        "input_ids": [
+          12615,
+          36411,
+          418,
+          216,
+          33,
+          32,
+          32,
+          5027,
+          20590,
+          418,
+          3426,
+          1106,
+          30,
+          1814,
+          2061,
+          29326,
+          28,
+          260,
+          16891,
+          1225,
+          314
+        ]
+      },
+      {
+        "prompt_id": "narrative_village",
+        "text_sha256": "f985725bdff5fb328a84d2a57e39b1bc679986cb7a9d2e70cf3baa876e2462bf",
+        "num_tokens": 19,
+        "input_ids": [
+          6403,
+          1980,
+          253,
+          655,
+          28,
+          281,
+          253,
+          1165,
+          6560,
+          411,
+          260,
+          3426,
+          28,
+          665,
+          4161,
+          354,
+          1573,
+          43663,
+          617
+        ]
+      }
+    ],
+    "holdout_prompts": [
+      {
+        "prompt_id": "math_arithmetic",
+        "text_sha256": "42acfe1086d4e6e1393285596d6dda9b37270099a441e3115703fee264d1a68f",
+        "num_tokens": 14,
+        "input_ids": [
+          17872,
+          42,
+          1812,
+          314,
+          216,
+          33,
+          39,
+          25319,
+          411,
+          216,
+          35,
+          47,
+          19842,
+          42
+        ]
+      },
+      {
+        "prompt_id": "list_planets",
+        "text_sha256": "f6e3526e6131990de6e81b4994d1e04c374e95298ac486e4951b4943b385fdc4",
+        "num_tokens": 24,
+        "input_ids": [
+          504,
+          9244,
+          282,
+          260,
+          3693,
+          817,
+          28,
+          281,
+          1686,
+          429,
+          260,
+          5430,
+          28,
+          359,
+          18593,
+          28,
+          16293,
+          28,
+          2591,
+          28,
+          7621,
+          28,
+          14713,
+          28
+        ]
+      },
+      {
+        "prompt_id": "instructions_recipe",
+        "text_sha256": "5fd9c4439c83ec521d0c03314f5f582c4fb20b4aa9d788751f9f9f13fd801752",
+        "num_tokens": 20,
+        "input_ids": [
+          2068,
+          919,
+          253,
+          2232,
+          17048,
+          14124,
+          28,
+          808,
+          2817,
+          13359,
+          2664,
+          281,
+          253,
+          3557,
+          28,
+          965,
+          803,
+          20533,
+          12917,
+          284
+        ]
+      },
+      {
+        "prompt_id": "dialogue_greeting",
+        "text_sha256": "240cd2c5d6cb7469dd1536fa6f19b71254cc89fa2be9aacf710d67ed0a5836df",
+        "num_tokens": 23,
+        "input_ids": [
+          49,
+          42,
+          6422,
+          5738,
+          17,
+          1073,
+          436,
+          469,
+          16138,
+          47,
+          198,
+          50,
+          42,
+          657,
+          436,
+          1109,
+          28,
+          6954,
+          30,
+          1046,
+          3514,
+          20480,
+          284
+        ]
+      }
+    ]
+  },
+  "scope": {
+    "units": [
+      "L0.q_proj",
+      "L0.k_proj",
+      "L0.v_proj",
+      "L0.o_proj",
+      "L0.gate_proj",
+      "L0.up_proj",
+      "L0.down_proj",
+      "L1.q_proj",
+      "L1.k_proj",
+      "L1.v_proj",
+      "L1.o_proj",
+      "L1.gate_proj",
+      "L1.up_proj",
+      "L1.down_proj",
+      "L2.q_proj",
+      "L2.k_proj",
+      "L2.v_proj",
+      "L2.o_proj",
+      "L2.gate_proj",
+      "L2.up_proj",
+      "L2.down_proj",
+      "L3.q_proj",
+      "L3.k_proj",
+      "L3.v_proj",
+      "L3.o_proj",
+      "L3.gate_proj",
+      "L3.up_proj",
+      "L3.down_proj",
+      "L4.q_proj",
+      "L4.k_proj",
+      "L4.v_proj",
+      "L4.o_proj",
+      "L4.gate_proj",
+      "L4.up_proj",
+      "L4.down_proj",
+      "L5.q_proj",
+      "L5.k_proj",
+      "L5.v_proj",
+      "L5.o_proj",
+      "L5.gate_proj",
+      "L5.up_proj",
+      "L5.down_proj",
+      "L6.q_proj",
+      "L6.k_proj",
+      "L6.v_proj",
+      "L6.o_proj",
+      "L6.gate_proj",
+      "L6.up_proj",
+      "L6.down_proj",
+      "L7.q_proj",
+      "L7.k_proj",
+      "L7.v_proj",
+      "L7.o_proj",
+      "L7.gate_proj",
+      "L7.up_proj",
+      "L7.down_proj",
+      "L8.q_proj",
+      "L8.k_proj",
+      "L8.v_proj",
+      "L8.o_proj",
+      "L8.gate_proj",
+      "L8.up_proj",
+      "L8.down_proj",
+      "L9.q_proj",
+      "L9.k_proj",
+      "L9.v_proj",
+      "L9.o_proj",
+      "L9.gate_proj",
+      "L9.up_proj",
+      "L9.down_proj",
+      "L10.q_proj",
+      "L10.k_proj",
+      "L10.v_proj",
+      "L10.o_proj",
+      "L10.gate_proj",
+      "L10.up_proj",
+      "L10.down_proj",
+      "L11.q_proj",
+      "L11.k_proj",
+      "L11.v_proj",
+      "L11.o_proj",
+      "L11.gate_proj",
+      "L11.up_proj",
+      "L11.down_proj",
+      "L12.q_proj",
+      "L12.k_proj",
+      "L12.v_proj",
+      "L12.o_proj",
+      "L12.gate_proj",
+      "L12.up_proj",
+      "L12.down_proj",
+      "L13.q_proj",
+      "L13.k_proj",
+      "L13.v_proj",
+      "L13.o_proj",
+      "L13.gate_proj",
+      "L13.up_proj",
+      "L13.down_proj",
+      "L14.q_proj",
+      "L14.k_proj",
+      "L14.v_proj",
+      "L14.o_proj",
+      "L14.gate_proj",
+      "L14.up_proj",
+      "L14.down_proj",
+      "L15.q_proj",
+      "L15.k_proj",
+      "L15.v_proj",
+      "L15.o_proj",
+      "L15.gate_proj",
+      "L15.up_proj",
+      "L15.down_proj",
+      "L16.q_proj",
+      "L16.k_proj",
+      "L16.v_proj",
+      "L16.o_proj",
+      "L16.gate_proj",
+      "L16.up_proj",
+      "L16.down_proj",
+      "L17.q_proj",
+      "L17.k_proj",
+      "L17.v_proj",
+      "L17.o_proj",
+      "L17.gate_proj",
+      "L17.up_proj",
+      "L17.down_proj",
+      "L18.q_proj",
+      "L18.k_proj",
+      "L18.v_proj",
+      "L18.o_proj",
+      "L18.gate_proj",
+      "L18.up_proj",
+      "L18.down_proj",
+      "L19.q_proj",
+      "L19.k_proj",
+      "L19.v_proj",
+      "L19.o_proj",
+      "L19.gate_proj",
+      "L19.up_proj",
+      "L19.down_proj",
+      "L20.q_proj",
+      "L20.k_proj",
+      "L20.v_proj",
+      "L20.o_proj",
+      "L20.gate_proj",
+      "L20.up_proj",
+      "L20.down_proj",
+      "L21.q_proj",
+      "L21.k_proj",
+      "L21.v_proj",
+      "L21.o_proj",
+      "L21.gate_proj",
+      "L21.up_proj",
+      "L21.down_proj",
+      "L22.q_proj",
+      "L22.k_proj",
+      "L22.v_proj",
+      "L22.o_proj",
+      "L22.gate_proj",
+      "L22.up_proj",
+      "L22.down_proj",
+      "L23.q_proj",
+      "L23.k_proj",
+      "L23.v_proj",
+      "L23.o_proj",
+      "L23.gate_proj",
+      "L23.up_proj",
+      "L23.down_proj",
+      "L24.q_proj",
+      "L24.k_proj",
+      "L24.v_proj",
+      "L24.o_proj",
+      "L24.gate_proj",
+      "L24.up_proj",
+      "L24.down_proj",
+      "L25.q_proj",
+      "L25.k_proj",
+      "L25.v_proj",
+      "L25.o_proj",
+      "L25.gate_proj",
+      "L25.up_proj",
+      "L25.down_proj",
+      "L26.q_proj",
+      "L26.k_proj",
+      "L26.v_proj",
+      "L26.o_proj",
+      "L26.gate_proj",
+      "L26.up_proj",
+      "L26.down_proj",
+      "L27.q_proj",
+      "L27.k_proj",
+      "L27.v_proj",
+      "L27.o_proj",
+      "L27.gate_proj",
+      "L27.up_proj",
+      "L27.down_proj",
+      "L28.q_proj",
+      "L28.k_proj",
+      "L28.v_proj",
+      "L28.o_proj",
+      "L28.gate_proj",
+      "L28.up_proj",
+      "L28.down_proj",
+      "L29.q_proj",
+      "L29.k_proj",
+      "L29.v_proj",
+      "L29.o_proj",
+      "L29.gate_proj",
+      "L29.up_proj",
+      "L29.down_proj"
+    ],
+    "num_units": 210,
+    "total_decoder_projections": 210,
+    "full_decoder_coverage": true,
+    "not_emulated": "attention score/value products, norms, embeddings, LM head, and any decoder projection outside the scope run in the baseline backend"
+  },
+  "references": {
+    "behavioural": "baseline: unmodified model forward pass on mps in float32 (not mathematically exact)",
+    "projection_local": "per unit, on that unit's actual (possibly perturbed) input: FP64 product of the quantised operands (accumulation error) and of the unquantised operands (quantisation error)",
+    "cost": "analytical counts from systolic_drift.cost (not simulated cycles, not measured runtime or energy)"
+  },
+  "spec": {
+    "families": [
+      {
+        "name": "bf16-accumulation",
+        "description": "BF16 operands in every projection; only the accumulator changes: BF16 sequential (cheapest), BF16 in 16-element K chunks, BF16 with Kahan compensation, FP32, and FP64 (the BF16-operand accuracy floor). Selective sweeps upgrade the most sensitive projections to FP32 accumulation, from a sequential or a chunked BF16 base.",
+        "cost_axes": [
+          "acc_add_bits_per_mac",
+          "acc_state_bits_per_output"
+        ],
+        "uniform": [
+          {
+            "label": "bf16_bf16acc_seq_rne",
+            "description": "BF16 operands, BF16 accumulator, sequential full-K reduction, round-to-nearest-even (numerically identical to the v0.2 output-stationary M-N-K schedule).",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "acc_dtype": "bf16",
+                "rounding": "rne",
+                "compensation": "none",
+                "chunk_size": null,
+                "seed": 0
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "bf16",
+              "accumulator": "bf16 rne",
+              "reduction": "sequential, full K",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "bf16_bf16acc_chunk16_rne",
+            "description": "As bf16_bf16acc_seq_rne but reduced in fixed 16-element K chunks whose BF16 partial sums are then summed in K order. Versus seq_rne: reduction structure only.",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "acc_dtype": "bf16",
+                "rounding": "rne",
+                "compensation": "none",
+                "chunk_size": 16,
+                "seed": 0
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "bf16",
+              "accumulator": "bf16 rne",
+              "reduction": "sequential, K chunks of 16",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "bf16_bf16acc_seq_kahan",
+            "description": "As bf16_bf16acc_seq_rne with Kahan compensation held in BF16 (one extra register, 4 adds per MAC). Versus seq_rne: compensation only.",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "acc_dtype": "bf16",
+                "rounding": "rne",
+                "compensation": "kahan",
+                "chunk_size": null,
+                "seed": 0
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "bf16",
+              "accumulator": "bf16 rne+kahan",
+              "reduction": "sequential, full K",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "bf16_fp32acc_seq_rne",
+            "description": "BF16 operands, FP32 accumulator, sequential. Versus seq_rne: accumulator precision only.",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "acc_dtype": "fp32",
+                "rounding": "rne",
+                "compensation": "none",
+                "chunk_size": null,
+                "seed": 0
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "bf16",
+              "accumulator": "fp32 rne",
+              "reduction": "sequential, full K",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "bf16_fp64acc",
+            "description": "BF16 operands (element-wise RNE), FP64 accumulation.",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "kind": "fp64"
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "bf16",
+              "accumulator": "fp64",
+              "reduction": "BLAS",
+              "array": "n/a"
+            }
+          }
+        ],
+        "sweeps": [
+          {
+            "label": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+            "base": "bf16_bf16acc_seq_rne",
+            "upgrade": "bf16_fp32acc_seq_rne",
+            "ks": [
+              1,
+              2,
+              4,
+              8,
+              16,
+              32,
+              64,
+              128
+            ],
+            "reverse_ks": [
+              4,
+              16,
+              64
+            ],
+            "upgrade_config": {
+              "label": "bf16_fp32acc_seq_rne",
+              "description": "BF16 operands, FP32 accumulator, sequential. Versus seq_rne: accumulator precision only.",
+              "config": {
+                "operand_format": "bf16",
+                "accumulator": {
+                  "acc_dtype": "fp32",
+                  "rounding": "rne",
+                  "compensation": "none",
+                  "chunk_size": null,
+                  "seed": 0
+                },
+                "weight_format": null,
+                "weight_block_2d": false
+              },
+              "summary": {
+                "operands": "bf16",
+                "accumulator": "fp32 rne",
+                "reduction": "sequential, full K",
+                "array": "n/a"
+              }
+            }
+          },
+          {
+            "label": "bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne",
+            "base": "bf16_bf16acc_chunk16_rne",
+            "upgrade": "bf16_fp32acc_seq_rne",
+            "ks": [
+              2,
+              8,
+              32
+            ],
+            "reverse_ks": [],
+            "upgrade_config": {
+              "label": "bf16_fp32acc_seq_rne",
+              "description": "BF16 operands, FP32 accumulator, sequential. Versus seq_rne: accumulator precision only.",
+              "config": {
+                "operand_format": "bf16",
+                "accumulator": {
+                  "acc_dtype": "fp32",
+                  "rounding": "rne",
+                  "compensation": "none",
+                  "chunk_size": null,
+                  "seed": 0
+                },
+                "weight_format": null,
+                "weight_block_2d": false
+              },
+              "summary": {
+                "operands": "bf16",
+                "accumulator": "fp32 rne",
+                "reduction": "sequential, full K",
+                "array": "n/a"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "fp8-promotion",
+        "description": "Per-tensor-scaled FP8 E4M3 operands in every projection; Hopper-inspired 14-bit accumulation (paper-derived emulator, not hardware) with FP32 promotion every N_C products, versus FP64 accumulation (the FP8-operand accuracy floor). The selective sweep adds promotion every 128 products to the most sensitive projections.",
+        "cost_axes": [
+          "acc_add_bits_per_mac",
+          "promotion_fp32_adds_per_mac"
+        ],
+        "uniform": [
+          {
+            "label": "fp8t_hopper_ncinf",
+            "description": "Same per-tensor FP8 operands as fp8t_fp64acc; Hopper-inspired accumulation (32-product alignment, 14-bit products and accumulator, truncation toward zero) promoted to FP32 every N_C = inf products. Versus fp8t_fp64acc: accumulator only (paper-derived emulator, not Hopper hardware).",
+            "config": {
+              "operand_format": "fp8_e4m3_tensor",
+              "accumulator": {
+                "product_bits": 14,
+                "accumulator_bits": 14,
+                "group_size": 32,
+                "promotion_interval": null,
+                "truncation": "toward_zero",
+                "align_accumulator": false
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "fp8_e4m3_tensor",
+              "accumulator": "hopper-inspired 14b/14b, FP32 outer",
+              "reduction": "groups of 32, N_C=inf, toward_zero",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "fp8t_hopper_nc128",
+            "description": "Same per-tensor FP8 operands as fp8t_fp64acc; Hopper-inspired accumulation (32-product alignment, 14-bit products and accumulator, truncation toward zero) promoted to FP32 every N_C = 128 products. Versus fp8t_fp64acc: accumulator only (paper-derived emulator, not Hopper hardware).",
+            "config": {
+              "operand_format": "fp8_e4m3_tensor",
+              "accumulator": {
+                "product_bits": 14,
+                "accumulator_bits": 14,
+                "group_size": 32,
+                "promotion_interval": 128,
+                "truncation": "toward_zero",
+                "align_accumulator": false
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "fp8_e4m3_tensor",
+              "accumulator": "hopper-inspired 14b/14b, FP32 outer",
+              "reduction": "groups of 32, N_C=128, toward_zero",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "fp8t_hopper_nc32",
+            "description": "Same per-tensor FP8 operands as fp8t_fp64acc; Hopper-inspired accumulation (32-product alignment, 14-bit products and accumulator, truncation toward zero) promoted to FP32 every N_C = 32 products. Versus fp8t_fp64acc: accumulator only (paper-derived emulator, not Hopper hardware).",
+            "config": {
+              "operand_format": "fp8_e4m3_tensor",
+              "accumulator": {
+                "product_bits": 14,
+                "accumulator_bits": 14,
+                "group_size": 32,
+                "promotion_interval": 32,
+                "truncation": "toward_zero",
+                "align_accumulator": false
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "fp8_e4m3_tensor",
+              "accumulator": "hopper-inspired 14b/14b, FP32 outer",
+              "reduction": "groups of 32, N_C=32, toward_zero",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "fp8t_fp64acc",
+            "description": "FP8 E4M3 operands with one FP32 scale per tensor (amax / 448), FP64 accumulation. Reference for the Hopper-inspired sweep: input quantisation only.",
+            "config": {
+              "operand_format": "fp8_e4m3_tensor",
+              "accumulator": {
+                "kind": "fp64"
+              },
+              "weight_format": null,
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "fp8_e4m3_tensor",
+              "accumulator": "fp64",
+              "reduction": "BLAS",
+              "array": "n/a"
+            }
+          }
+        ],
+        "sweeps": [
+          {
+            "label": "fp8t_hopper_ncinf+fp8t_hopper_nc128",
+            "base": "fp8t_hopper_ncinf",
+            "upgrade": "fp8t_hopper_nc128",
+            "ks": [
+              4,
+              16,
+              64
+            ],
+            "reverse_ks": [],
+            "upgrade_config": {
+              "label": "fp8t_hopper_nc128",
+              "description": "Same per-tensor FP8 operands as fp8t_fp64acc; Hopper-inspired accumulation (32-product alignment, 14-bit products and accumulator, truncation toward zero) promoted to FP32 every N_C = 128 products. Versus fp8t_fp64acc: accumulator only (paper-derived emulator, not Hopper hardware).",
+              "config": {
+                "operand_format": "fp8_e4m3_tensor",
+                "accumulator": {
+                  "product_bits": 14,
+                  "accumulator_bits": 14,
+                  "group_size": 32,
+                  "promotion_interval": 128,
+                  "truncation": "toward_zero",
+                  "align_accumulator": false
+                },
+                "weight_format": null,
+                "weight_block_2d": false
+              },
+              "summary": {
+                "operands": "fp8_e4m3_tensor",
+                "accumulator": "hopper-inspired 14b/14b, FP32 outer",
+                "reduction": "groups of 32, N_C=128, toward_zero",
+                "array": "n/a"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "weight-format",
+        "description": "BF16 activations and FP64 accumulation in every projection; only the weight format changes (MXFP4, NVFP4, MXFP8 E4M3, BF16). The selective sweep keeps the most sensitive projections' weights in MXFP8 and the rest in MXFP4 (mixed-precision weight quantisation). Cost axis: weight storage bits per parameter, including scales.",
+        "cost_axes": [
+          "weight_bits_per_param"
+        ],
+        "uniform": [
+          {
+            "label": "a16_wmxfp4_fp64acc",
+            "description": "BF16 activations, OCP MXFP4 (E2M1, 32-element K blocks, E8M0 scales) weights, FP64 accumulation. Versus the other a16_w* entries: weight format only.",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "kind": "fp64"
+              },
+              "weight_format": "mxfp4",
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "A bf16 / W mxfp4",
+              "accumulator": "fp64",
+              "reduction": "BLAS",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "a16_wnvfp4_fp64acc",
+            "description": "BF16 activations, NVFP4 (E2M1, E4M3 scale per 16 along K, FP32 tensor scale) weights, FP64 accumulation. Versus the other a16_w* entries: weight format only.",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "kind": "fp64"
+              },
+              "weight_format": "nvfp4",
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "A bf16 / W nvfp4",
+              "accumulator": "fp64",
+              "reduction": "BLAS",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "a16_wmxfp8_fp64acc",
+            "description": "BF16 activations, OCP MXFP8 E4M3 (32-element K blocks, E8M0 scales) weights, FP64 accumulation. Versus the other a16_w* entries: weight format only.",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "kind": "fp64"
+              },
+              "weight_format": "mxfp8_e4m3",
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "A bf16 / W mxfp8_e4m3",
+              "accumulator": "fp64",
+              "reduction": "BLAS",
+              "array": "n/a"
+            }
+          },
+          {
+            "label": "a16_wbf16_fp64acc",
+            "description": "BF16 activations, BF16 weights, FP64 accumulation. Versus the other a16_w* entries: weight format only.",
+            "config": {
+              "operand_format": "bf16",
+              "accumulator": {
+                "kind": "fp64"
+              },
+              "weight_format": "bf16",
+              "weight_block_2d": false
+            },
+            "summary": {
+              "operands": "bf16",
+              "accumulator": "fp64",
+              "reduction": "BLAS",
+              "array": "n/a"
+            }
+          }
+        ],
+        "sweeps": [
+          {
+            "label": "a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc",
+            "base": "a16_wmxfp4_fp64acc",
+            "upgrade": "a16_wmxfp8_fp64acc",
+            "ks": [
+              1,
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "reverse_ks": [
+              4,
+              16,
+              64
+            ],
+            "upgrade_config": {
+              "label": "a16_wmxfp8_fp64acc",
+              "description": "BF16 activations, OCP MXFP8 E4M3 (32-element K blocks, E8M0 scales) weights, FP64 accumulation. Versus the other a16_w* entries: weight format only.",
+              "config": {
+                "operand_format": "bf16",
+                "accumulator": {
+                  "kind": "fp64"
+                },
+                "weight_format": "mxfp8_e4m3",
+                "weight_block_2d": false
+              },
+              "summary": {
+                "operands": "A bf16 / W mxfp8_e4m3",
+                "accumulator": "fp64",
+                "reduction": "BLAS",
+                "array": "n/a"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "noise_floor": {
+      "label": "fp32_fp64acc",
+      "description": "FP32 operands (a no-op for an FP32 model) and FP64 accumulation in every scope projection: the emulation noise floor. It replaces the backend's FP32 BLAS results with more accurate ones, so its model-level deviation is the floor below which no plan can be distinguished from the baseline.",
+      "config": {
+        "operand_format": "fp32",
+        "accumulator": {
+          "kind": "fp64"
+        },
+        "weight_format": null,
+        "weight_block_2d": false
+      },
+      "summary": {
+        "operands": "fp32",
+        "accumulator": "fp64",
+        "reduction": "BLAS",
+        "array": "n/a"
+      }
+    },
+    "budgets": [
+      {
+        "label": "loose",
+        "max_kl_mean": 0.01,
+        "max_flip_rate": 0.05
+      },
+      {
+        "label": "moderate",
+        "max_kl_mean": 0.001,
+        "max_flip_rate": 0.025
+      },
+      {
+        "label": "strict",
+        "max_kl_mean": 0.0001,
+        "max_flip_rate": 0.0
+      }
+    ],
+    "ranking": "single-unit mean KL on calibration prompts, descending; ties by layer then projection order",
+    "top_k": 5,
+    "max_plans": 96,
+    "num_plans_calibration": 41,
+    "notes": {
+      "command": "python scripts/run_mitigation.py --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2 --device mps --no-figures --output-root results/mitigation_mps"
+    }
+  },
+  "seed": 0,
+  "measured_experiment_wall_time_s": 2731.334
+}

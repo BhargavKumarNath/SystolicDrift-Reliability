@@ -1,5 +1,6 @@
 """Tests for the CI numerical-regression comparator (scripts/ci/compare_results.py)."""
 
+import argparse
 import csv
 import importlib.util
 from pathlib import Path
@@ -84,3 +85,40 @@ def test_bad_metric_spec() -> None:
         compare_results.main(
             ["--reference", "r", "--candidate", "c", "--key", "id", "--metric", "err"]
         )
+
+
+def test_ratio_metric_is_symmetric(tmp_path: Path) -> None:
+    up = [dict(REF[0], err=2.9), REF[1]]
+    down = [dict(REF[0], err=1.0 / 2.9), REF[1]]
+    for cand in (up, down):
+        assert _run(tmp_path, cand, "--ratio", "err=3") == 0
+        assert _run(tmp_path, cand, "--ratio", "err=2.5") == 1
+    # A relative tolerance this loose has no lower bound; the ratio check does.
+    assert _run(tmp_path, [dict(REF[0], err=0.0), REF[1]], "--metric", "err=4") == 0
+    assert _run(tmp_path, [dict(REF[0], err=0.0), REF[1]], "--ratio", "err=4") == 1
+
+
+def test_ratio_floor_zero_and_strings(tmp_path: Path) -> None:
+    ref = [{"id": "a", "v": 0.0}, {"id": "b", "v": ""}, {"id": "c", "v": 1e-14}]
+    rpath = _csv(tmp_path / "r.csv", ref)
+
+    def run(cand: list[dict[str, object]], spec: str) -> int:
+        c = _csv(tmp_path / "c.csv", cand)
+        return compare_results.main(
+            ["--reference", str(rpath), "--candidate", str(c), "--key", "id"]
+            + ["--ratio", spec]
+        )
+
+    same = [{"id": "a", "v": 0.0}, {"id": "b", "v": ""}, {"id": "c", "v": 1e-14}]
+    assert run(same, "v=1.1") == 0
+    # Below the floor both values clamp to it, so tiny differences pass.
+    near = [{"id": "a", "v": 1e-13}, {"id": "b", "v": ""}, {"id": "c", "v": 5e-14}]
+    assert run(near, "v=1.1:1e-12") == 0
+    assert run(near, "v=1.1") == 1
+    assert run([{"id": "a", "v": 0.0}, {"id": "b", "v": 0.5}], "v=2") == 1
+
+
+def test_bad_ratio_spec() -> None:
+    for bad in ("err=0.5", "err=x", "err"):
+        with pytest.raises(argparse.ArgumentTypeError):
+            compare_results.parse_ratio(bad)

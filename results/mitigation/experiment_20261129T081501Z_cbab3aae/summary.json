@@ -1,0 +1,880 @@
+{
+  "experiment_id": "20261129T081501Z_cbab3aae",
+  "model_id": "HuggingFaceTB/SmolLM2-135M",
+  "resolved_revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+  "device": "cpu",
+  "model_dtype": "float32",
+  "scope_units": 210,
+  "full_decoder_coverage": true,
+  "num_calibration_prompts": 4,
+  "num_holdout_prompts": 4,
+  "checks": {
+    "baseline_deterministic": true,
+    "holdout_baseline_deterministic": true,
+    "plan_control_passed": true,
+    "plan_repeat_passed": true,
+    "all_upstream_hidden_states_unchanged": true,
+    "all_profiles_upstream_unchanged": true
+  },
+  "plans_calibration": 41,
+  "plans_holdout": 23,
+  "skipped": [],
+  "noise_floor_kl_mean": {
+    "calibration": 8.960101963260295e-11,
+    "holdout": 1.0191572019717519e-10
+  },
+  "frontiers": {
+    "bf16-accumulation": {
+      "acc_add_bits_per_mac": [
+        "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+        "bf16-accumulation.uniform.bf16_bf16acc_chunk16_rne",
+        "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+        "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+        "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most8",
+        "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most32"
+      ],
+      "acc_state_bits_per_output": [
+        "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+        "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most4",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most8",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most32",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most64",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most128"
+      ]
+    },
+    "fp8-promotion": {
+      "acc_add_bits_per_mac": [
+        "fp8-promotion.uniform.fp8t_hopper_ncinf",
+        "fp8-promotion.uniform.fp8t_hopper_nc32",
+        "fp8-promotion.uniform.fp8t_fp64acc",
+        "fp8-promotion.selective.fp8t_hopper_ncinf+fp8t_hopper_nc128.most4"
+      ],
+      "promotion_fp32_adds_per_mac": [
+        "fp8-promotion.uniform.fp8t_fp64acc"
+      ]
+    },
+    "weight-format": {
+      "weight_bits_per_param": [
+        "weight-format.uniform.a16_wmxfp4_fp64acc",
+        "weight-format.uniform.a16_wnvfp4_fp64acc",
+        "weight-format.uniform.a16_wmxfp8_fp64acc",
+        "weight-format.uniform.a16_wbf16_fp64acc",
+        "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most1",
+        "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most2",
+        "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most4",
+        "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most8",
+        "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most16",
+        "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most64",
+        "weight-format.reverse.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.least4"
+      ]
+    }
+  },
+  "selections": [
+    {
+      "family": "bf16-accumulation",
+      "budget": "loose",
+      "max_kl_mean": 0.01,
+      "max_flip_rate": 0.05,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+      "cost": 8.758333333333333,
+      "kl_mean": 0.005508447608072389,
+      "greedy_flip_rate": 0.0125,
+      "holdout_kl_mean": 0.008261263903090486,
+      "holdout_greedy_flip_rate": 0.04938271604938271,
+      "holdout_satisfied": true
+    },
+    {
+      "family": "bf16-accumulation",
+      "budget": "moderate",
+      "max_kl_mean": 0.001,
+      "max_flip_rate": 0.025,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+      "cost": 24.0,
+      "kl_mean": 0.0001886726497552544,
+      "greedy_flip_rate": 0.0,
+      "holdout_kl_mean": 0.00022113217839574416,
+      "holdout_greedy_flip_rate": 0.0,
+      "holdout_satisfied": true
+    },
+    {
+      "family": "bf16-accumulation",
+      "budget": "strict",
+      "max_kl_mean": 0.0001,
+      "max_flip_rate": 0.0,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": null
+    },
+    {
+      "family": "fp8-promotion",
+      "budget": "loose",
+      "max_kl_mean": 0.01,
+      "max_flip_rate": 0.05,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": null
+    },
+    {
+      "family": "fp8-promotion",
+      "budget": "moderate",
+      "max_kl_mean": 0.001,
+      "max_flip_rate": 0.025,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": null
+    },
+    {
+      "family": "fp8-promotion",
+      "budget": "strict",
+      "max_kl_mean": 0.0001,
+      "max_flip_rate": 0.0,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": null
+    },
+    {
+      "family": "weight-format",
+      "budget": "loose",
+      "max_kl_mean": 0.01,
+      "max_flip_rate": 0.05,
+      "cost_axis": "weight_bits_per_param",
+      "plan_id": "weight-format.uniform.a16_wbf16_fp64acc",
+      "cost": 16.0,
+      "kl_mean": 0.00040018751240855703,
+      "greedy_flip_rate": 0.0,
+      "holdout_kl_mean": 0.00022482100009525371,
+      "holdout_greedy_flip_rate": 0.012345679012345678,
+      "holdout_satisfied": true
+    },
+    {
+      "family": "weight-format",
+      "budget": "moderate",
+      "max_kl_mean": 0.001,
+      "max_flip_rate": 0.025,
+      "cost_axis": "weight_bits_per_param",
+      "plan_id": "weight-format.uniform.a16_wbf16_fp64acc",
+      "cost": 16.0,
+      "kl_mean": 0.00040018751240855703,
+      "greedy_flip_rate": 0.0,
+      "holdout_kl_mean": 0.00022482100009525371,
+      "holdout_greedy_flip_rate": 0.012345679012345678,
+      "holdout_satisfied": true
+    },
+    {
+      "family": "weight-format",
+      "budget": "strict",
+      "max_kl_mean": 0.0001,
+      "max_flip_rate": 0.0,
+      "cost_axis": "weight_bits_per_param",
+      "plan_id": null
+    }
+  ],
+  "plans": [
+    {
+      "plan_id": "reference.uniform.fp32_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "noise_floor",
+      "kl_mean": 8.960101963260295e-11,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 32.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.1763361618943764,
+      "greedy_flip_count": 10,
+      "acc_add_bits_per_mac": 8.0,
+      "acc_state_bits_per_output": 16.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_chunk16_rne",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.01917565642143041,
+      "greedy_flip_count": 4,
+      "acc_add_bits_per_mac": 8.5,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_kahan",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.0019938237121620776,
+      "greedy_flip_count": 1,
+      "acc_add_bits_per_mac": 32.0,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.0001886726497552544,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 24.0,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.00040018751240855703,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.12656046823046951,
+      "greedy_flip_count": 12,
+      "acc_add_bits_per_mac": 8.133333333333333,
+      "acc_state_bits_per_output": 16.05925925925926,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.21701403320967758,
+      "greedy_flip_count": 9,
+      "acc_add_bits_per_mac": 8.266666666666667,
+      "acc_state_bits_per_output": 16.217283950617283,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most4",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.05644973081535358,
+      "greedy_flip_count": 8,
+      "acc_add_bits_per_mac": 8.533333333333333,
+      "acc_state_bits_per_output": 16.533333333333335,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.01829831299505036,
+      "greedy_flip_count": 4,
+      "acc_add_bits_per_mac": 9.066666666666666,
+      "acc_state_bits_per_output": 16.9679012345679,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.010876061570629461,
+      "greedy_flip_count": 4,
+      "acc_add_bits_per_mac": 10.133333333333333,
+      "acc_state_bits_per_output": 17.738271604938273,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most32",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.007424880744614885,
+      "greedy_flip_count": 2,
+      "acc_add_bits_per_mac": 11.983333333333333,
+      "acc_state_bits_per_output": 19.437037037037037,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most64",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0043622108874692865,
+      "greedy_flip_count": 3,
+      "acc_add_bits_per_mac": 15.016666666666667,
+      "acc_state_bits_per_output": 21.748148148148147,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most128",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0013620946897440732,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 20.333333333333332,
+      "acc_state_bits_per_output": 27.65432098765432,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.reverse.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.least4",
+      "prompt_set": "calibration",
+      "kind": "reverse_control",
+      "kl_mean": 0.18643060689055302,
+      "greedy_flip_count": 6,
+      "acc_add_bits_per_mac": 8.1,
+      "acc_state_bits_per_output": 16.118518518518517,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.reverse.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.least16",
+      "prompt_set": "calibration",
+      "kind": "reverse_control",
+      "kl_mean": 0.16709545679584661,
+      "greedy_flip_count": 7,
+      "acc_add_bits_per_mac": 8.466666666666667,
+      "acc_state_bits_per_output": 16.553086419753086,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.reverse.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.least64",
+      "prompt_set": "calibration",
+      "kind": "reverse_control",
+      "kl_mean": 0.1590985791363587,
+      "greedy_flip_count": 8,
+      "acc_add_bits_per_mac": 10.2,
+      "acc_state_bits_per_output": 18.607407407407408,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.005508447608072389,
+      "greedy_flip_count": 1,
+      "acc_add_bits_per_mac": 8.758333333333333,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.002561517869977295,
+      "greedy_flip_count": 1,
+      "acc_add_bits_per_mac": 9.533333333333333,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most32",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0011509821280294879,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 12.165104166666667,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.16275147033097898,
+      "greedy_flip_count": 10,
+      "acc_add_bits_per_mac": 8.0,
+      "acc_state_bits_per_output": 16.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_chunk16_rne",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.01296176827216143,
+      "greedy_flip_count": 4,
+      "acc_add_bits_per_mac": 8.5,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.00022113217839574416,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 24.0,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.14452588699905491,
+      "greedy_flip_count": 11,
+      "acc_add_bits_per_mac": 8.133333333333333,
+      "acc_state_bits_per_output": 16.05925925925926,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.008261263903090486,
+      "greedy_flip_count": 4,
+      "acc_add_bits_per_mac": 8.758333333333333,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.003731854077890929,
+      "greedy_flip_count": 2,
+      "acc_add_bits_per_mac": 9.533333333333333,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most32",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.0008748735959645025,
+      "greedy_flip_count": 2,
+      "acc_add_bits_per_mac": 12.165104166666667,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "fp8-promotion.uniform.fp8t_hopper_ncinf",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.08312856171550695,
+      "greedy_flip_count": 9,
+      "acc_add_bits_per_mac": 14.03515625,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.00146484375
+    },
+    {
+      "plan_id": "fp8-promotion.uniform.fp8t_hopper_nc128",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.0904140794697954,
+      "greedy_flip_count": 9,
+      "acc_add_bits_per_mac": 14.203125,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.008463541666666666
+    },
+    {
+      "plan_id": "fp8-promotion.uniform.fp8t_hopper_nc32",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.07761549925424743,
+      "greedy_flip_count": 10,
+      "acc_add_bits_per_mac": 14.75,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.03125
+    },
+    {
+      "plan_id": "fp8-promotion.uniform.fp8t_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.07660276056550597,
+      "greedy_flip_count": 7,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "fp8-promotion.selective.fp8t_hopper_ncinf+fp8t_hopper_nc128.most4",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.07775401299856124,
+      "greedy_flip_count": 9,
+      "acc_add_bits_per_mac": 14.04084201388889,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.0017017505787037038
+    },
+    {
+      "plan_id": "fp8-promotion.selective.fp8t_hopper_ncinf+fp8t_hopper_nc128.most16",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.08952665225757449,
+      "greedy_flip_count": 8,
+      "acc_add_bits_per_mac": 14.056770833333333,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.0023654513888888887
+    },
+    {
+      "plan_id": "fp8-promotion.selective.fp8t_hopper_ncinf+fp8t_hopper_nc128.most64",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0899267255648877,
+      "greedy_flip_count": 8,
+      "acc_add_bits_per_mac": 14.10625,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.004427083333333333
+    },
+    {
+      "plan_id": "fp8-promotion.uniform.fp8t_hopper_ncinf",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.07864788890662391,
+      "greedy_flip_count": 9,
+      "acc_add_bits_per_mac": 14.03515625,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.00146484375
+    },
+    {
+      "plan_id": "fp8-promotion.uniform.fp8t_hopper_nc32",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.0841633091223353,
+      "greedy_flip_count": 9,
+      "acc_add_bits_per_mac": 14.75,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.03125
+    },
+    {
+      "plan_id": "fp8-promotion.uniform.fp8t_fp64acc",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.08495992582033647,
+      "greedy_flip_count": 7,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "fp8-promotion.selective.fp8t_hopper_ncinf+fp8t_hopper_nc128.most4",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.07608816281298333,
+      "greedy_flip_count": 10,
+      "acc_add_bits_per_mac": 14.04084201388889,
+      "acc_state_bits_per_output": 46.0,
+      "weight_bits_per_param": 8.000063295717593,
+      "promotion_fp32_adds_per_mac": 0.0017017505787037038
+    },
+    {
+      "plan_id": "weight-format.uniform.a16_wmxfp4_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.9505305619295253,
+      "greedy_flip_count": 25,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.25,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.uniform.a16_wnvfp4_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.5310900746458446,
+      "greedy_flip_count": 14,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.500063295717593,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.uniform.a16_wmxfp8_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.18628365073348116,
+      "greedy_flip_count": 10,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 8.25,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.uniform.a16_wbf16_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.00040018751240855703,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most1",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.9380220811594207,
+      "greedy_flip_count": 24,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.283333333333333,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most2",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.7480764054552239,
+      "greedy_flip_count": 28,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.316666666666666,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most4",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.632752756119783,
+      "greedy_flip_count": 25,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.383333333333334,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most8",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.4857231147469617,
+      "greedy_flip_count": 23,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.516666666666667,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most16",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.34210739253241523,
+      "greedy_flip_count": 20,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.7625,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most32",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.35130203022461615,
+      "greedy_flip_count": 14,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 5.0875,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most64",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.277097096340507,
+      "greedy_flip_count": 11,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 5.866666666666666,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.reverse.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.least4",
+      "prompt_set": "calibration",
+      "kind": "reverse_control",
+      "kl_mean": 0.926542854625011,
+      "greedy_flip_count": 25,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.291666666666667,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.reverse.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.least16",
+      "prompt_set": "calibration",
+      "kind": "reverse_control",
+      "kl_mean": 0.9327787679689251,
+      "greedy_flip_count": 24,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.408333333333333,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.reverse.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.least64",
+      "prompt_set": "calibration",
+      "kind": "reverse_control",
+      "kl_mean": 0.8981625219528835,
+      "greedy_flip_count": 25,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 5.045833333333333,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.uniform.a16_wmxfp4_fp64acc",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.949844085131054,
+      "greedy_flip_count": 30,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.25,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.uniform.a16_wnvfp4_fp64acc",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.5779211133085641,
+      "greedy_flip_count": 21,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.500063295717593,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.uniform.a16_wmxfp8_fp64acc",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.2377661998942517,
+      "greedy_flip_count": 8,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 8.25,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.uniform.a16_wbf16_fp64acc",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.00022482100009525371,
+      "greedy_flip_count": 1,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most1",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.9286608219967377,
+      "greedy_flip_count": 31,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.283333333333333,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most2",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.6287909014890338,
+      "greedy_flip_count": 29,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.316666666666666,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most4",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.6206166374745282,
+      "greedy_flip_count": 28,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.383333333333334,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most8",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.5716714906707967,
+      "greedy_flip_count": 29,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.516666666666667,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most16",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.3713036196700352,
+      "greedy_flip_count": 16,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.7625,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.selective.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.most64",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.2837177133333128,
+      "greedy_flip_count": 16,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 5.866666666666666,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "weight-format.reverse.a16_wmxfp4_fp64acc+a16_wmxfp8_fp64acc.least4",
+      "prompt_set": "holdout",
+      "kind": "reverse_control",
+      "kl_mean": 0.9563066605403795,
+      "greedy_flip_count": 30,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 4.291666666666667,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "reference.uniform.fp32_fp64acc",
+      "prompt_set": "holdout",
+      "kind": "noise_floor",
+      "kl_mean": 1.0191572019717519e-10,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 32.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    }
+  ]
+}

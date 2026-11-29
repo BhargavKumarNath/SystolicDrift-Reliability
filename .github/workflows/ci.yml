@@ -82,7 +82,9 @@ jobs:
                        "systolic_drift.invariance", "systolic_drift.batch_invariance",
                        "systolic_drift.batch_reporting", "systolic_drift.formats",
                        "systolic_drift.accumulators", "systolic_drift.emulator",
-                       "systolic_drift.config_sets", "systolic_drift.arithmetic_study"):
+                       "systolic_drift.config_sets", "systolic_drift.arithmetic_study",
+                       "systolic_drift.cost", "systolic_drift.pareto", "systolic_drift.plans",
+                       "systolic_drift.mitigation", "systolic_drift.mitigation_reporting"):
               mod = importlib.import_module(name)
               assert "site-packages" in mod.__file__, mod.__file__
           from importlib.metadata import version

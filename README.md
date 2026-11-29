@@ -6,7 +6,7 @@
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
 [![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
 [![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
-[![Tests 284 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
+[![Tests 329 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
 [![Experiments 144 runs](figures/badges/experiments.svg)](docs/REPORT.md)
 [![License MIT](figures/badges/license.svg)](LICENSE)
 [![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
@@ -19,6 +19,36 @@ SystolicDrift began as a cycle-stepped systolic array simulator investigating nu
 This repository is the next stage of that work. The original project established the numerical simulation foundation; this successor extends the investigation toward full-model numerical propagation, inference reproducibility (batch invariance), advanced accumulator and microscaling formats, numerical diagnostics, and mitigation and optimization.
 
 - **Original project (`v0.1.0`):** [BhargavKumarNath/SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift)
+
+---
+
+## Numerical Mitigation and Cost/Accuracy Optimisation (`v0.5`)
+
+`v0.5` asks which execution configuration is cheapest for a declared error budget. Every plan replaces **all 210 decoder projections** of `SmolLM2-135M` at once, giving each projection its own `EmulatorConfig`, so selective precision (a cheap base everywhere, a better configuration on the most sensitive projections) can be measured end to end:
+
+- **Execution plans** (`systolic_drift.plans`). A one-projection plan reproduces the v0.2 experiment exactly. A control with all 210 hooks replaying the original outputs is bitwise equal to the baseline.
+- **Analytical cost model** (`systolic_drift.cost`): accumulator adder significand bits per MAC, accumulator state bits per output, FP32 promotion adds, weight storage bits including block scales. These are exact counts, not cycles, energy or area.
+- **Pareto frontiers and error budgets** (`systolic_drift.pareto`). Budgets were declared before the run: `loose` KL <= 1e-2 and flips <= 5%; `moderate` 1e-3 and 2.5%; `strict` 1e-4 and 0 flips. Each family reports the cheapest *evaluated* plan within each budget.
+- **Controls.** Every sweep has a sensitivity ranking from 840 single-projection runs and reverse controls that upgrade the *least* sensitive projections at equal k. Every frontier plan and every selection is re-validated on held-out prompts that share nothing with the calibration set.
+
+### Results (software emulation; `SmolLM2-135M`, CPU, FP32, 210 of 210 projections, 41 plans + 23 held-out re-runs)
+
+| Question | Finding |
+| :--- | :--- |
+| Cheapest plan for the `loose` budget with BF16 operands | BF16 accumulation in 16-element chunks plus FP32 accumulation in only `L9.down_proj` and `L29.down_proj` (1.7% of MACs): 8.76 adder bits/MAC versus 24 for uniform FP32, KL `5.5e-3`. It held on held-out prompts (KL `8.3e-3`, 4.9% flips, just under the 5% budget) |
+| `moderate` budget | Needs uniform FP32 accumulation (KL `1.9e-4`, 0 flips). The best cheaper plan evaluated (chunked BF16 + FP32 on 32 projections) reached `1.15e-3` |
+| `strict` budget | Unreachable with BF16 operands: even FP64 accumulation gives KL `4.0e-4`. The floor is operand rounding, not accumulation |
+| Kahan compensation | Dominated: 32 adder bits/MAC and KL `2.0e-3`, worse than FP32 accumulation at 24 bits |
+| Does the sensitivity ranking matter? | Yes. At equal k, upgrading the most sensitive projections beats the least sensitive by 1.5x to 36x in KL. Upgrading the 64 *least* sensitive BF16 projections changes KL by under 10% |
+| Where is the sensitivity? | `down_proj` carries 56% to 71% of the summed single-projection KL; attention projections 3% to 7%; 10 of 210 projections carry 84% to 92% |
+| FP8 promotion interval (Hopper-inspired) | Irrelevant at model level: every accumulator including FP64 gives KL `7.7e-2` to `9.0e-2`; operand quantisation is about 75x larger than accumulation error. No budget is met |
+| Weight-only 4-bit formats on every projection | Break this 135M model: MXFP4 KL `0.95` (25/80 flips), NVFP4 `0.53`, MXFP8 `0.19`; MXFP8 on the 64 most sensitive projections still `0.28`. Only BF16 weights meet a budget |
+
+The cost axis decides the answer. Chunked BF16 reduction is cheap in adder bits, but it holds two BF16 registers per output (32 bits, the same as FP32). On a register-state axis the frontier is instead the sequential base with a growing FP32 subset.
+
+Full results: [docs/REPORT_V0_5.md](docs/REPORT_V0_5.md). Method, cost model, budgets and controls: [docs/MITIGATION.md](docs/MITIGATION.md). Canonical output: [report](results/mitigation/experiment_20261129T081501Z_cbab3aae/report.md).
+
+![Pareto frontier for BF16-operand accumulation strategies](figures/v05_pareto_bf16_accumulation.png)
 
 ---
 
@@ -111,6 +141,50 @@ These results describe this model, revision, prompt set and backend. A no-flip r
 ![Projection error vs final-logit impact](results/model_impact/experiment_20261128T150446Z_cd7dfd45/figures/projection_vs_logit_error.png)
 
 Full v0.2 write-up with analysis: [docs/REPORT_V0_2.md](docs/REPORT_V0_2.md). Methodology, metric definitions, supported scope and the Python API: [docs/MODEL_IMPACT.md](docs/MODEL_IMPACT.md). Milestone status: [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+
+---
+
+## Figure Gallery
+
+Every figure below is regenerated from committed canonical results by `uv run python scripts/make_showcase_figures.py`; the v0.1 charts come from `scripts/make_charts.py`. All values are software emulation or measurements on an Apple M1; none is a hardware validation.
+
+### `v0.5` mitigation and cost/accuracy
+
+| | |
+| :---: | :---: |
+| ![BF16 accumulation Pareto](figures/v05_pareto_bf16_accumulation.png) | ![Weight-format Pareto](figures/v05_pareto_weight_format.png) |
+| Accumulator choice and selective FP32 against declared budgets | Weight-only formats: MXFP4 base with selective MXFP8 |
+| ![FP8 promotion Pareto](figures/v05_pareto_fp8_promotion.png) | ![Ranking control](figures/v05_ranking_control.png) |
+| FP8 operands: the promotion interval does not move model-level KL | Most- vs least-sensitive projections upgraded at equal k |
+| ![Selective upgrade curve](figures/v05_selective_upgrade_curve.png) | ![Held-out transfer](figures/v05_holdout_transfer.png) |
+| KL against the share of MACs upgraded | Calibration vs held-out KL for every re-validated plan |
+
+![Single-projection sensitivity heatmap](figures/v05_sensitivity_heatmap.png)
+
+### `v0.4` formats and accumulators
+
+| | |
+| :---: | :---: |
+| ![Format error ladder](figures/v04_format_error_ladder.png) | ![Mitigations at model level](figures/v04_mitigations_model_level.png) |
+| ![Hopper promotion interval](figures/v04_hopper_promotion_interval.png) | ![Reduction chunk size](figures/v04_reduction_chunk_size.png) |
+
+![Block size vs outliers](figures/v04_block_size_vs_outliers.png)
+
+### `v0.3` batch invariance
+
+| | |
+| :---: | :---: |
+| ![Bitwise invariance by dimension](figures/v03_bitwise_invariance_by_dimension.png) | ![Logit deviation by dimension](figures/v03_logit_deviation_by_dimension.png) |
+
+![First source operation](figures/v03_first_source_operation.png)
+
+### `v0.2` model-level impact
+
+| | |
+| :---: | :---: |
+| ![Injected error vs KL](figures/v02_injected_error_vs_kl.png) | ![Propagation ratio](figures/v02_propagation_ratio.png) |
+
+![Residual propagation](figures/v02_residual_propagation.png)
 
 ---
 
@@ -252,6 +326,8 @@ systolic-drift/
 ├── docs/BATCH_INVARIANCE.md  # v0.3 methodology, terminology, padding contract, attribution, API
 ├── docs/REPORT_V0_4.md       # v0.4 write-up: block-scaled formats and accumulator models
 ├── docs/ARITHMETIC_MODELS.md # v0.4 sources, spec choices, Hopper assumptions, costs, API
+├── docs/REPORT_V0_5.md       # v0.5 write-up: mitigation and cost/accuracy optimisation
+├── docs/MITIGATION.md        # v0.5 method: execution plans, families, budgets, cost model, CI
 ├── docs/IMPLEMENTATION_STATUS.md  # Verified milestone progress
 ├── pyproject.toml            # Dependencies (numpy, torch, transformers, pytest, matplotlib)
 ├── src/systolic_drift/
@@ -274,13 +350,20 @@ systolic-drift/
 │   ├── accumulators.py       # v0.4 Core: Hopper-inspired, sequential RNE/SR/Kahan/chunked, FP64
 │   ├── emulator.py           # v0.4 Core: EmulatorConfig = operand format + accumulator
 │   ├── config_sets.py        # v0.4 runtime: named model-level configuration sets
-│   └── arithmetic_study.py   # v0.4 analysis: matmul-level controlled study and artifacts
+│   ├── arithmetic_study.py   # v0.4 analysis: matmul-level controlled study and artifacts
+│   ├── cost.py               # v0.5 Core: analytical cost model (adder bits, state, storage)
+│   ├── pareto.py             # v0.5 analysis: Pareto frontier, error budgets, budget selection
+│   ├── plans.py              # v0.5 runtime: multi-projection execution plans and evaluation
+│   ├── mitigation.py         # v0.5 families, sensitivity ranking, sweeps, held-out validation
+│   └── mitigation_reporting.py  # v0.5 result directory, figures and report.md
 ├── scripts/
 │   ├── run_experiments.py    # Executes 144-run ablation sweep -> CSV/JSON
 │   ├── make_charts.py        # Generates comparison charts -> figures/
 │   ├── run_model_impact.py   # v0.2 model-level experiment -> results/model_impact/
 │   ├── run_batch_invariance.py  # v0.3 batch-invariance experiment -> results/batch_invariance/
 │   ├── run_arithmetic_study.py  # v0.4 matmul-level study -> results/arithmetic_study/
+│   ├── run_mitigation.py     # v0.5 mitigation experiment -> results/mitigation/
+│   ├── make_showcase_figures.py  # README showcase figures (v0.2 to v0.5) -> figures/
 │   └── analyze_position_sensitivity.py  # v0.2 post-hoc position/depth analysis
 ├── tests/
 │   ├── test_simulator.py     # Rounding, single-tile equivalence, edge shapes, cancellation probes
@@ -294,10 +377,14 @@ systolic-drift/
 │   ├── test_formats.py       # v0.4 MX / NVFP4 / E2M1 / E8M0 reference vectors
 │   ├── test_accumulators.py  # v0.4 Hopper-inspired analytics, SR, Kahan, emulator equivalences
 │   ├── test_arithmetic_impact.py  # v0.4 hook vs direct emulation, tiny-Llama end to end
-│   └── test_arithmetic_study.py   # v0.4 study structure, controls and artifacts
+│   ├── test_arithmetic_study.py   # v0.4 study structure, controls and artifacts
+│   ├── test_cost.py          # v0.5 exact cost counts, consistency with the emulator
+│   ├── test_pareto.py        # v0.5 frontier, budgets and selection edge cases
+│   ├── test_plans.py         # v0.5 plan control, v0.2 equivalence, hook cleanup
+│   └── test_mitigation.py    # v0.5 experiment on tiny local Llama: checks, sweeps, artifacts
 ├── prompts/smoke_v0_2.jsonl  # Fixed 4-prompt workload for v0.2
 ├── prompts/batch_v0_3.jsonl  # Fixed 8-prompt workload for v0.3
-├── results/                  # v0.1 ablation, v0.2 model_impact/, v0.3 batch_invariance/, v0.4 arithmetic_impact/ and arithmetic_study/
+├── results/                  # v0.1 ablation, v0.2 model_impact/, v0.3 batch_invariance/, v0.4 arithmetic_impact/ and arithmetic_study/, v0.5 mitigation/ and mitigation_mps/ (MPS calibration)
 └── figures/                  # Generated PNG charts and README SVG badges
 ```
 
@@ -313,7 +400,7 @@ uv sync    # Python 3.12 (.python-version), locked dependencies (uv.lock)
 
 ### 2. Run Unit Tests (offline safe)
 
-284 tests cover IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, the v0.2 hook, analysis and experiment paths, the v0.3 padding contract, chunked prefill, tracer, planted-source attribution and kernel probe on tiny locally constructed models, the v0.4 MX/NVFP4 reference vectors, Hopper-inspired accumulator analytics, stochastic rounding, Kahan and emulator equivalences, and the CI comparator. Two extra tests load `SmolLM2-135M` and are opt-in:
+329 tests cover IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, the v0.2 hook, analysis and experiment paths, the v0.3 padding contract, chunked prefill, tracer, planted-source attribution and kernel probe on tiny locally constructed models, the v0.4 MX/NVFP4 reference vectors, Hopper-inspired accumulator analytics, stochastic rounding, Kahan and emulator equivalences, the v0.5 analytical cost counts, Pareto and budget selection, execution-plan controls and the mitigation experiment on a tiny local Llama, and the CI comparator. Two extra tests load `SmolLM2-135M` and are opt-in:
 
 ```bash
 uv run pytest
@@ -340,15 +427,16 @@ uv run python scripts/make_charts.py
 | :--- | :--- | :--- | :--- |
 | `ci.yml` (every push and PR) | `lint` | Ubuntu | `ruff check` and `ruff format --check` over the whole repository |
 | | `test` | Ubuntu (Python 3.10 to 3.13), macOS 15 arm64 (3.12) | Full offline suite on tiny local models |
-| | `package` | Ubuntu | `uv.lock` freshness, sdist/wheel build, clean-venv install and import of every module (including the v0.4 modules) |
+| | `package` | Ubuntu | `uv.lock` freshness, sdist/wheel build, clean-venv install and import of every module (including the v0.5 modules) |
 | | `integration` | Ubuntu | Real SmolLM2-135M tests: v0.2 intervention and v0.3 batch-invariance smoke (model cached) |
 | `numerical-regression.yml` (main, nightly, manual) | `v01-ablation` | macOS 15 arm64 | Re-runs the 144-run v0.1 ablation and compares it with `results/ablation_summary.csv` |
 | | `v02-model-impact` (3 shards) | macOS 15 arm64 | Re-runs all 60 v0.2 interventions at the pinned model revision, requires every validity check to pass, and compares with the committed canonical results |
 | | `v03-batch-invariance` | macOS 15 arm64 | Re-runs the v0.3 CPU experiment, requires run-to-run determinism, reference revisit and trace controls, then compares deviation magnitudes (absolute bounds), flips (exact) and the bitwise invariance structure, first source operations and kernel probe (exact, platform-specific) |
 | | `v04-arithmetic-impact` (3 shards) | macOS 15 arm64 | Re-runs the 108 v0.4 interventions (18 format and accumulator configurations), requires every validity check, then compares errors, logit impact, flips and operation counts with the committed results; FP64-accumulation rows must have exactly zero accumulation error |
 | | `v04-arithmetic-study` | macOS 15 arm64 | Re-runs the seeded matmul-level study and compares all 138 rows (errors near exact, counts and labels exact) |
+| | `v05-mitigation` (3 family shards) | macOS 15 arm64 | Re-runs each v0.5 strategy family over all 210 projections, requires every validity check, then compares plan structure and analytical cost (exact), budget selections and held-out verdicts (exact), and whole-model accuracy and sensitivity profiles (calibrated ratio bounds). Wall-clock time is uploaded, never gated |
 
-These jobs check that the software reproduces its own committed results; none of them validates hardware behaviour. v0.4 tolerances were calibrated with a second CPU process (bitwise identical for the model run and the study) and an MPS run of the same 108 interventions (at most `8.9e-4` relative drift for projection errors, `1.03e-2` for logit rel L2, `2.3e-2` for mean KL; flips and operation counts unchanged); CI keeps about a 5x margin. v0.3 tolerances were calibrated the same way: a second process and a 1-thread run reproduced every logit digest exactly, and the MPS run bounded magnitude drift (`3.2e-4` logit, `3.2e-9` KL; CI uses about 10x). The bitwise structure step is exact and depends on the runner's BLAS/SDPA kernels; see [docs/BATCH_INVARIANCE.md](docs/BATCH_INVARIANCE.md#continuous-integration) for what to do if only that step fails. v0.2 regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
+These jobs check that the software reproduces its own committed results; none of them validates hardware behaviour. v0.5 was calibrated with a second CPU process run as the three CI shards (every non-wall-clock cell identical) and an MPS run. MPS left costs, plan memberships, all budget selections and single-projection flip counts unchanged, but moved whole-model plan KL by up to 1.41x: with every projection rounding activations to BF16, tiny input differences flip rounding decisions and cascade. Its accuracy gates therefore use symmetric ratio bounds (`--ratio`, bounded below as well as above) at 5x to 10x the observed deviation. v0.4 tolerances were calibrated with a second CPU process (bitwise identical for the model run and the study) and an MPS run of the same 108 interventions (at most `8.9e-4` relative drift for projection errors, `1.03e-2` for logit rel L2, `2.3e-2` for mean KL; flips and operation counts unchanged); CI keeps about a 5x margin. v0.3 tolerances were calibrated the same way: a second process and a 1-thread run reproduced every logit digest exactly, and the MPS run bounded magnitude drift (`3.2e-4` logit, `3.2e-9` KL; CI uses about 10x). The bitwise structure step is exact and depends on the runner's BLAS/SDPA kernels; see [docs/BATCH_INVARIANCE.md](docs/BATCH_INVARIANCE.md#continuous-integration) for what to do if only that step fails. v0.2 regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
 
 ### 5. Run the v0.2 Model-Level Experiment
 
@@ -383,3 +471,15 @@ uv run python scripts/run_model_impact.py --config-set v0.4-accumulation --layer
 ```
 
 `--config-set` is one of `v0.2` (default, unchanged), `v0.4-accumulation`, `v0.4-formats`, `v0.4-mitigation` or `v0.4`; `--configs` selects a subset of the chosen set.
+
+### 8. Run the v0.5 Mitigation Experiment
+
+Needs `HuggingFaceTB/SmolLM2-135M`. The canonical run (all 3 families, all 210 projections) takes about 43 min and 1.8 GB peak RSS on an M1 CPU; one family takes 8.5 (FP8) to 17.5 min (BF16, weight formats):
+
+```bash
+uv run python scripts/run_mitigation.py --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2
+uv run python scripts/run_mitigation.py --families weight-format
+uv run python scripts/run_mitigation.py --families bf16-accumulation --layers 0,29   # PARTIAL coverage, fast
+uv run python scripts/run_mitigation.py --budget tight:1e-5:0 --budget relaxed:5e-2:0.1
+uv run python scripts/make_showcase_figures.py   # regenerate figures/ from committed results
+```

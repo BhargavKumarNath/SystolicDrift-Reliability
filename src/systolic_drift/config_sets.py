@@ -12,7 +12,11 @@ each configuration differs from a declared partner in exactly one variable:
   worst case) versus stochastic rounding, Kahan compensation, fixed 16-element partial
   reductions, and an FP32 accumulator.
 
-``v0.4`` is the union. The FP64-accumulated entries are the partners that separate input
+``v0.5-weight-formats``: BF16 activations and FP64 accumulation for every entry, so only the
+*weight* format changes (MXFP4, NVFP4, MXFP8 E4M3, BF16). This is the weight-only quantisation
+family of the v0.5 mitigation study, whose cost axis is weight storage bits.
+
+``v0.4`` is the union of the v0.4 sets. The FP64-accumulated entries are the partners that separate input
 quantisation from accumulation error.
 """
 
@@ -127,6 +131,26 @@ MITIGATION_CONFIGS: tuple[NamedConfig, ...] = (
 )
 
 
+WEIGHT_FORMAT_CONFIGS: tuple[NamedConfig, ...] = tuple(
+    NamedConfig(
+        f"a16_w{label}_fp64acc",
+        EmulatorConfig("bf16", FP64AccumulatorConfig(), weight_format=fmt),
+        f"BF16 activations, {desc} weights, FP64 accumulation. Versus the other a16_w* "
+        "entries: weight format only.",
+    )
+    for label, fmt, desc in (
+        ("mxfp4", "mxfp4", "OCP MXFP4 (E2M1, 32-element K blocks, E8M0 scales)"),
+        (
+            "nvfp4",
+            "nvfp4",
+            "NVFP4 (E2M1, E4M3 scale per 16 along K, FP32 tensor scale)",
+        ),
+        ("mxfp8", "mxfp8_e4m3", "OCP MXFP8 E4M3 (32-element K blocks, E8M0 scales)"),
+        ("bf16", "bf16", "BF16"),
+    )
+)
+
+
 def _union(*sets: tuple[NamedConfig, ...]) -> tuple[NamedConfig, ...]:
     seen: dict[str, NamedConfig] = {}
     for s in sets:
@@ -141,4 +165,5 @@ CONFIG_SETS: dict[str, tuple[NamedConfig, ...]] = {
     "v0.4-formats": FORMAT_CONFIGS,
     "v0.4-mitigation": MITIGATION_CONFIGS,
     "v0.4": _union(ACCUMULATION_CONFIGS, FORMAT_CONFIGS, MITIGATION_CONFIGS),
+    "v0.5-weight-formats": WEIGHT_FORMAT_CONFIGS,
 }

@@ -8,7 +8,10 @@ study is ``systolic_drift.arithmetic_study``. The torch-dependent runtime lives 
 submodules: ``systolic_drift.intervention``, ``systolic_drift.runtime``,
 ``systolic_drift.experiment`` and ``systolic_drift.reporting`` (v0.2);
 ``systolic_drift.batching``, ``systolic_drift.tracing``, ``systolic_drift.batch_invariance`` and
-``systolic_drift.batch_reporting`` (v0.3); ``systolic_drift.config_sets`` (v0.4).
+``systolic_drift.batch_reporting`` (v0.3); ``systolic_drift.config_sets`` (v0.4);
+``systolic_drift.plans``, ``systolic_drift.mitigation`` and ``systolic_drift.mitigation_reporting``
+(v0.5). The v0.5 analytical cost model (``cost``) and Pareto/error-budget analysis (``pareto``)
+are NumPy-only and exported here.
 """
 
 from systolic_drift.accumulators import (
@@ -18,6 +21,7 @@ from systolic_drift.accumulators import (
     hopper_inspired_matmul,
     sequential_matmul,
 )
+from systolic_drift.cost import MatmulCost, matmul_cost, operand_storage_bits
 from systolic_drift.dtypes import (
     SUPPORTED_ACC_DTYPES,
     SUPPORTED_INPUT_DTYPES,
@@ -72,6 +76,12 @@ from systolic_drift.model_metrics import (
     top1_top2_margin,
     top_k_overlap,
 )
+from systolic_drift.pareto import (
+    DEFAULT_BUDGETS,
+    ErrorBudget,
+    cheapest_within_budget,
+    pareto_front,
+)
 from systolic_drift.simulator import (
     SimulationResult,
     SimulationStats,
@@ -94,6 +104,7 @@ from systolic_drift.tiling import (
 )
 
 __all__ = [
+    "DEFAULT_BUDGETS",
     "SUPPORTED_ACC_DTYPES",
     "SUPPORTED_INPUT_DTYPES",
     "SUPPORTED_LOOP_ORDERS",
@@ -102,10 +113,12 @@ __all__ = [
     "DriftReport",
     "EmulationResult",
     "EmulatorConfig",
+    "ErrorBudget",
     "FP64AccumulatorConfig",
     "HopperAccumulatorConfig",
     "LayerWorkload",
     "LogitComparison",
+    "MatmulCost",
     "MatmulEmulator",
     "QuantizedOperand",
     "SequentialAccumulatorConfig",
@@ -117,6 +130,7 @@ __all__ = [
     "array_digest",
     "attribute_ops",
     "bitwise_equal",
+    "cheapest_within_budget",
     "classify_op",
     "compare_logits",
     "compare_request",
@@ -135,10 +149,13 @@ __all__ = [
     "load_huggingface_workloads",
     "load_workloads",
     "mac_step",
+    "matmul_cost",
     "max_abs_error",
     "mean_abs_error",
     "normalize_dtype_name",
+    "operand_storage_bits",
     "pad_tile_2d",
+    "pareto_front",
     "projection_error_budget",
     "propagation_ratio",
     "quantize_operand",

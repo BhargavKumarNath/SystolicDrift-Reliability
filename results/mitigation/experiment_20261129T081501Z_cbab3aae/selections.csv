@@ -1,0 +1,10 @@
+family,budget,max_kl_mean,max_flip_rate,cost_axis,plan_id,cost,kl_mean,greedy_flip_rate,holdout_kl_mean,holdout_greedy_flip_rate,holdout_satisfied
+bf16-accumulation,loose,0.01,0.05,acc_add_bits_per_mac,bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2,8.758333333333333,0.005508447608072389,0.0125,0.008261263903090486,0.04938271604938271,True
+bf16-accumulation,moderate,0.001,0.025,acc_add_bits_per_mac,bf16-accumulation.uniform.bf16_fp32acc_seq_rne,24.0,0.0001886726497552544,0.0,0.00022113217839574416,0.0,True
+bf16-accumulation,strict,0.0001,0.0,acc_add_bits_per_mac,,,,,,,
+fp8-promotion,loose,0.01,0.05,acc_add_bits_per_mac,,,,,,,
+fp8-promotion,moderate,0.001,0.025,acc_add_bits_per_mac,,,,,,,
+fp8-promotion,strict,0.0001,0.0,acc_add_bits_per_mac,,,,,,,
+weight-format,loose,0.01,0.05,weight_bits_per_param,weight-format.uniform.a16_wbf16_fp64acc,16.0,0.00040018751240855703,0.0,0.00022482100009525371,0.012345679012345678,True
+weight-format,moderate,0.001,0.025,weight_bits_per_param,weight-format.uniform.a16_wbf16_fp64acc,16.0,0.00040018751240855703,0.0,0.00022482100009525371,0.012345679012345678,True
+weight-format,strict,0.0001,0.0,weight_bits_per_param,,,,,,,

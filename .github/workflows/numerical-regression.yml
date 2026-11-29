@@ -1,4 +1,4 @@
-# Heavy numerical regression: re-run the v0.1, v0.2, v0.3 and v0.4 experiments and compare them
+# Heavy numerical regression: re-run the v0.1 to v0.5 experiments and compare them
 # against the committed canonical results with calibrated tolerances. These jobs check that the
 # software reproduces its own committed results; they do not validate any hardware behaviour.
 #
@@ -42,6 +42,7 @@ env:
   V03_REFERENCE: results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7
   V04_IMPACT_REFERENCE: results/arithmetic_impact/experiment_20261129T004835Z_27af3df5
   V04_STUDY_REFERENCE: results/arithmetic_study/experiment_20261129T002720Z_202f47d1
+  V05_REFERENCE: results/mitigation/experiment_20261129T081501Z_cbab3aae
 
 jobs:
   v01-ablation:
@@ -367,4 +368,112 @@ jobs:
         with:
           name: v04-arithmetic-study
           path: out/v04_study
+          retention-days: 14
+
+  # v0.5 mitigation (CPU, FP32, pinned revision, all 210 decoder projections per plan, one
+  # strategy family per shard; the noise-floor plan runs in every shard). Calibration on the
+  # reference M1 against the canonical run:
+  # (a) a second CPU process, run as these three family shards, reproduced every non-wall-clock
+  #     cell of plans.csv, sensitivity.csv, selections.csv and unit_metrics.csv exactly (0 of
+  #     about 203k cells differ), so sharding is independent and same-platform repeats are bitwise;
+  # (b) a backend perturbation (the whole experiment on MPS) left every cost_* column, unit count,
+  #     overridden-unit digest, budget selection (plan id, cost, calibration flip rate, held-out
+  #     verdict) and all 840 single-projection flip counts unchanged. Metrics of whole-model plans
+  #     are chaotic under that perturbation: with all 210 projections rounding activations to BF16,
+  #     FP32-level input differences flip rounding decisions and the flips cascade. Max ratio
+  #     max(c,r)/min(c,r), calibration plans: mean KL 1.414, logit rel L2 1.218, median local
+  #     errors <= 1.010 (FP64-accumulation rows exactly 0 on both); single-projection profiles:
+  #     KL 1.080, logit rel L2 1.035, local errors <= 1.0019; selections: KL 1.031, held-out KL
+  #     1.865, held-out flip rate +-1 flip. Plan flip counts moved by up to 4 of 80 and the FP8
+  #     frontier membership changed (its plans are within prompt noise), so neither is gated;
+  #     held-out outcomes are gated through selections.csv.
+  # Ratio bounds below use --ratio (symmetric, bounded below, see scripts/ci/compare_results.py)
+  # with 5x to 10x margin on the observed deviation (ratio - 1). Wall-clock columns are uploaded
+  # as artifacts and never compared.
+  v05-mitigation:
+    name: v0.5 mitigation (${{ matrix.family }})
+    runs-on: macos-15
+    timeout-minutes: 75 # reference M1: 8.5 min (fp8-promotion) to 17.5 min per family
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [bf16-accumulation, fp8-promotion, weight-format]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Cache Hugging Face model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-smollm2-135m-93efa2f0
+      - name: Install
+        run: uv sync
+      - name: Run one strategy family (CPU, FP32, pinned model revision, all 210 projections)
+        run: >
+          uv run python scripts/run_mitigation.py
+          --revision "$MODEL_REVISION" --families ${{ matrix.family }}
+          --no-figures --output-root out/v05
+      - name: Locate result directory
+        id: result
+        run: echo "dir=$(ls -d out/v05/experiment_*)" >> "$GITHUB_OUTPUT"
+      - name: Validity checks must all pass (determinism, all-hooks control, repeat, upstream)
+        run: |
+          summary="${{ steps.result.outputs.dir }}/summary.json"
+          jq '.checks, {skipped: .skipped, scope_units: .scope_units, full: .full_decoder_coverage}' "$summary"
+          jq -e '(.checks | to_entries | all(.value == true)) and (.skipped | length) == 0 and .scope_units == 210 and .full_decoder_coverage == true' "$summary"
+      - name: Compare plan structure and analytical cost (exact)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} plan structure and cost"
+          --reference "$V05_REFERENCE/plans.csv"
+          --candidate "${{ steps.result.outputs.dir }}/plans.csv"
+          --key plan_id,prompt_set --require-all
+          --where prompt_set=calibration --where "family=${{ matrix.family }}|reference"
+          --metric kind=0 --metric k=0 --metric base_config=0 --metric upgrade_config=0
+          --metric units_in_scope=0 --metric units_overridden=0 --metric overridden_units_digest=0
+          --metric cost_total_num_macs=0 --metric cost_total_activation_storage_bits=0
+          --metric cost_total_acc_adds=0 --metric cost_total_acc_add_bits=0
+          --metric cost_total_promotion_fp32_adds=0 --metric cost_total_random_bits=0
+          --metric cost_total_weight_storage_bits=0 --metric cost_total_weight_params=0
+          --metric cost_total_outputs=0 --metric cost_weight_bits_per_param=0
+          --metric cost_acc_add_bits_per_mac=0 --metric cost_acc_state_bits_per_output=0
+          --metric cost_promotion_fp32_adds_per_mac=0 --metric cost_random_bits_per_mac=0
+          --metric cost_overridden_mac_fraction=0
+      - name: Compare whole-model plan accuracy (calibration prompts, ratio bounds)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} plan accuracy"
+          --reference "$V05_REFERENCE/plans.csv"
+          --candidate "${{ steps.result.outputs.dir }}/plans.csv"
+          --key plan_id,prompt_set --require-all
+          --where prompt_set=calibration --where "family=${{ matrix.family }}|reference"
+          --ratio logit_kl_mean=4 --ratio logit_logit_rel_l2=2.5
+          --ratio err_injected_rel_l2_median=1.1:1e-12
+          --ratio err_quantization_rel_l2_median=1.1:1e-12
+          --ratio err_accumulation_rel_l2_median=1.1:1e-12
+      - name: Compare single-projection sensitivity profiles
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} sensitivity"
+          --reference "$V05_REFERENCE/sensitivity.csv"
+          --candidate "${{ steps.result.outputs.dir }}/sensitivity.csv"
+          --key family,base_config,unit --require-all --where "family=${{ matrix.family }}"
+          --metric num_macs=0 --metric greedy_flip_count=0 --metric upstream_unchanged=0
+          --ratio kl_mean=1.5:1e-12 --ratio logit_rel_l2=1.2
+          --ratio injected_rel_l2=1.01:1e-12 --ratio quantization_rel_l2=1.01:1e-12
+          --ratio accumulation_rel_l2=1.01:1e-12
+      - name: Compare budget selections and held-out validation
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.5 ${{ matrix.family }} selections"
+          --reference "$V05_REFERENCE/selections.csv"
+          --candidate "${{ steps.result.outputs.dir }}/selections.csv"
+          --key family,budget --require-all --where "family=${{ matrix.family }}"
+          --metric plan_id=0 --metric cost_axis=0 --metric cost=0 --metric max_kl_mean=0
+          --metric max_flip_rate=0 --metric greedy_flip_rate=0 --metric holdout_satisfied=0
+          --metric holdout_greedy_flip_rate=0:0.062
+          --ratio kl_mean=1.2 --ratio holdout_kl_mean=6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v05-mitigation-${{ matrix.family }}
+          path: out/v05 # includes measured wall-clock columns; reported, never gated
           retention-days: 14

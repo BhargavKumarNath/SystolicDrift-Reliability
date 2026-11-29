@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systolic-drift"
-version = "0.4.0"
-description = "Numerical reliability and diagnostics for LLM execution: systolic-array arithmetic simulation, block-scaled formats (MXFP4, MXFP8, NVFP4), paper-derived accumulator models, model-level numerical impact and batch-invariance analysis"
+version = "0.5.0"
+description = "Numerical reliability and diagnostics for LLM execution: systolic-array arithmetic simulation, block-scaled formats (MXFP4, MXFP8, NVFP4), paper-derived accumulator models, model-level numerical impact, batch-invariance analysis and cost/accuracy mitigation studies"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
