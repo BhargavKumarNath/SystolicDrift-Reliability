@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systolic-drift"
-version = "0.5.0"
-description = "Numerical reliability and diagnostics for LLM execution: systolic-array arithmetic simulation, block-scaled formats (MXFP4, MXFP8, NVFP4), paper-derived accumulator models, model-level numerical impact, batch-invariance analysis and cost/accuracy mitigation studies"
+version = "1.0.0"
+description = "Numerical reliability and diagnostics for LLM execution: systolic-array arithmetic simulation, block-scaled formats (MXFP4, MXFP8, NVFP4), paper-derived accumulator models, model-level numerical impact, batch-invariance analysis, cost/accuracy mitigation studies and log-probability conformance audits"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -13,12 +13,17 @@ dependencies = [
     "numpy>=1.24",
     "torch>=2.1",
     "transformers>=4.40",
-    "pytest>=8.0",
     "matplotlib>=3.8",
 ]
 
+[project.scripts]
+systolic-drift = "systolic_drift.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+systolic_drift = ["data/prompts/*.jsonl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -29,6 +34,7 @@ markers = [
 
 [dependency-groups]
 dev = [
+    "pytest>=8.0",
     "ruff>=0.17.6",
 ]
 

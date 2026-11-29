@@ -1,0 +1,64 @@
+{
+  "description": "v1.0 re-runs of the committed canonical experiments (M1 8 GB, CPU, 2026-11-29), compared with the committed CSVs at rtol=0, atol=0 (wall-clock and run-id columns excluded). Times are measured wall-clock on this machine.",
+  "python": "3.12.15",
+  "experiments": [
+    {
+      "experiment": "v0.1 ablation",
+      "reference": "results/ablation_summary.csv",
+      "identical": true,
+      "rows_compared": {
+        "ablation_summary.csv": 144
+      },
+      "wall_time_s_v0x": 29.341,
+      "wall_time_s_v1_0": 3.671
+    },
+    {
+      "experiment": "v0.2 model impact",
+      "reference": "results/model_impact/experiment_20261128T150446Z_cd7dfd45",
+      "identical": true,
+      "rows_compared": {
+        "layer_propagation.csv": 1860,
+        "projection_metrics.csv": 60
+      },
+      "wall_time_s_v0x": 329.992,
+      "wall_time_s_v1_0": 37.988
+    },
+    {
+      "experiment": "v0.3 batch invariance",
+      "reference": "results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7",
+      "identical": true,
+      "rows_compared": {
+        "attribution.csv": 61,
+        "comparisons.csv": 132,
+        "contexts.csv": 114,
+        "kernel_probe.csv": 45
+      },
+      "wall_time_s_v0x": 72.156,
+      "wall_time_s_v1_0": 50.02
+    },
+    {
+      "experiment": "v0.4 arithmetic impact",
+      "reference": "results/arithmetic_impact/experiment_20261129T004835Z_27af3df5",
+      "identical": true,
+      "rows_compared": {
+        "layer_propagation.csv": 3348,
+        "projection_metrics.csv": 108
+      },
+      "wall_time_s_v0x": 259.442,
+      "wall_time_s_v1_0": 74.798
+    },
+    {
+      "experiment": "v0.5 mitigation",
+      "reference": "results/mitigation/experiment_20261129T081501Z_cbab3aae",
+      "identical": true,
+      "rows_compared": {
+        "plans.csv": 64,
+        "selections.csv": 9,
+        "sensitivity.csv": 840,
+        "unit_metrics.csv": 8400
+      },
+      "wall_time_s_v0x": 2543.341,
+      "wall_time_s_v1_0": 1933.166
+    }
+  ]
+}

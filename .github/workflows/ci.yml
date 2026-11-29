@@ -84,11 +84,48 @@ jobs:
                        "systolic_drift.accumulators", "systolic_drift.emulator",
                        "systolic_drift.config_sets", "systolic_drift.arithmetic_study",
                        "systolic_drift.cost", "systolic_drift.pareto", "systolic_drift.plans",
-                       "systolic_drift.mitigation", "systolic_drift.mitigation_reporting"):
+                       "systolic_drift.mitigation", "systolic_drift.mitigation_reporting",
+                       "systolic_drift.conformance", "systolic_drift.conformance_reporting",
+                       "systolic_drift.cli", "systolic_drift.cli.simulate",
+                       "systolic_drift.cli.audit", "systolic_drift.cli.impact",
+                       "systolic_drift.cli.batch_audit", "systolic_drift.cli.mitigate",
+                       "systolic_drift.cli.study", "systolic_drift.cli.ablation",
+                       "systolic_drift.cli.configs", "systolic_drift.cli.reproduce"):
               mod = importlib.import_module(name)
               assert "site-packages" in mod.__file__, mod.__file__
           from importlib.metadata import version
           print("installed systolic-drift", version("systolic-drift"))
+          # Prompt sets ship as package data (the CLI defaults point at them).
+          from systolic_drift.cli._common import PACKAGED_PROMPT_SETS, packaged_prompts
+          from systolic_drift.experiment import load_prompts_jsonl
+          for name in PACKAGED_PROMPT_SETS:
+              assert "site-packages" in str(packaged_prompts(name))
+              assert load_prompts_jsonl(packaged_prompts(name))
+          EOF
+      - name: CLI smoke tests from the installed wheel (offline)
+        run: |
+          cd /tmp
+          bin=/tmp/wheel-env/bin
+          expected="systolic-drift $("$bin/python" -c 'from importlib.metadata import version; print(version("systolic-drift"))')"
+          test "$("$bin/systolic-drift" --version)" = "$expected"
+          "$bin/systolic-drift" --help
+          for cmd in simulate audit impact batch-audit mitigate study ablation configs reproduce diff; do
+            "$bin/systolic-drift" "$cmd" --help > /dev/null
+          done
+          "$bin/python" -m systolic_drift --help > /dev/null
+          "$bin/systolic-drift" configs > /dev/null
+          # A real Core run: error, simulated cycles and wall time are reported separately.
+          "$bin/systolic-drift" simulate --input-dtype fp8_e4m3 --acc-dtype bf16 \
+            --array-size 8x8 --m 8 --k 64 --n 32 --json --output /tmp/sim.json > /dev/null
+          "$bin/systolic-drift" simulate --input-dtype fp8_e4m3 --acc-dtype bf16 \
+            --array-size 8x8 --m 8 --k 64 --n 32 --engine cycle --json --output /tmp/sim_cycle.json > /dev/null
+          "$bin/python" - <<'EOF'
+          import json
+          v, c = (json.load(open(p)) for p in ("/tmp/sim.json", "/tmp/sim_cycle.json"))
+          assert v["simulated_cost"]["total_cycles"] > 0
+          assert v["numerical_error"] == c["numerical_error"], "engines disagree"
+          assert v["simulated_cost"] == c["simulated_cost"], "engines disagree"
+          print("simulate OK:", v["numerical_error"]["vs_fp64_of_quantized_operands"])
           EOF
       - uses: actions/upload-artifact@v4
         with:
@@ -116,5 +153,5 @@ jobs:
           key: hf-smollm2-135m-93efa2f0
       - name: Install
         run: uv sync
-      - name: Real-model tests (v0.2 intervention, v0.3 batch invariance)
+      - name: Real-model tests (v0.2 intervention, v0.3 batch invariance, v1.0 conformance)
         run: uv run pytest -m slow -ra

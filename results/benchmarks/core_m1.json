@@ -1,0 +1,350 @@
+{
+  "systolic_drift_version": "1.0.0",
+  "python": "3.12.15",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "numpy": "2.5.5",
+  "quantity": "measured wall-clock time of NumPy kernels on this machine",
+  "cases": [
+    {
+      "kernel": "systolic weight_stationary bf16/bf16 16x16",
+      "engine": "vectorized",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "bitwise_parity_with_cycle_engine": true,
+      "median_ms": 14.026083999851835,
+      "min_ms": 13.846374999047839,
+      "repeats": 5,
+      "ns_per_mac": 2.1137882185347694
+    },
+    {
+      "kernel": "systolic weight_stationary bf16/bf16 16x16",
+      "engine": "cycle",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "bitwise_parity_with_cycle_engine": true,
+      "median_ms": 1205.597874999512,
+      "min_ms": 1205.597874999512,
+      "repeats": 1,
+      "ns_per_mac": 181.68853006237822
+    },
+    {
+      "kernel": "systolic output_stationary bf16/bf16 16x16",
+      "engine": "vectorized",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "bitwise_parity_with_cycle_engine": true,
+      "median_ms": 19.374000001334934,
+      "min_ms": 19.17433299968252,
+      "repeats": 5,
+      "ns_per_mac": 2.919741030293773
+    },
+    {
+      "kernel": "systolic output_stationary bf16/bf16 16x16",
+      "engine": "cycle",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "bitwise_parity_with_cycle_engine": true,
+      "median_ms": 1366.7902920005872,
+      "min_ms": 1366.7902920005872,
+      "repeats": 1,
+      "ns_per_mac": 205.9808865018246
+    },
+    {
+      "kernel": "sequential bf16 RNE",
+      "engine": "numpy",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "median_ms": 18.656250000276486,
+      "min_ms": 18.543958000009297,
+      "repeats": 5,
+      "ns_per_mac": 2.8115731698912048
+    },
+    {
+      "kernel": "sequential bf16 chunk16",
+      "engine": "numpy",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "median_ms": 19.120791999739595,
+      "min_ms": 18.90162499876169,
+      "repeats": 5,
+      "ns_per_mac": 2.8815815489576693
+    },
+    {
+      "kernel": "sequential bf16 Kahan",
+      "engine": "numpy",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "median_ms": 40.74258299988287,
+      "min_ms": 40.1973750012985,
+      "repeats": 5,
+      "ns_per_mac": 6.140073875127024
+    },
+    {
+      "kernel": "hopper-inspired N_C=128",
+      "engine": "numpy",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "median_ms": 14.6752499986178,
+      "min_ms": 14.584124999601045,
+      "repeats": 5,
+      "ns_per_mac": 2.21162018931716
+    },
+    {
+      "kernel": "quantize MXFP4 (A and B)",
+      "engine": "numpy",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "median_ms": 14.114667001194903,
+      "min_ms": 13.923749998866697,
+      "repeats": 5,
+      "ns_per_mac": 2.1271380390979004
+    },
+    {
+      "kernel": "quantize NVFP4 (A and B)",
+      "engine": "numpy",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "median_ms": 13.610207999590784,
+      "min_ms": 13.374125001064385,
+      "repeats": 5,
+      "ns_per_mac": 2.051114004567959
+    },
+    {
+      "kernel": "fp64 BLAS matmul",
+      "engine": "numpy",
+      "shape": "q_proj",
+      "mkn": [
+        20,
+        576,
+        576
+      ],
+      "median_ms": 0.09470799886912573,
+      "min_ms": 0.09395800043421332,
+      "repeats": 5,
+      "ns_per_mac": 0.01427288273852324
+    },
+    {
+      "kernel": "systolic weight_stationary bf16/bf16 16x16",
+      "engine": "vectorized",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "bitwise_parity_with_cycle_engine": true,
+      "median_ms": 40.94195800098532,
+      "min_ms": 39.987374999327585,
+      "repeats": 5,
+      "ns_per_mac": 2.3137951886769232
+    },
+    {
+      "kernel": "systolic weight_stationary bf16/bf16 16x16",
+      "engine": "cycle",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "bitwise_parity_with_cycle_engine": true,
+      "median_ms": 3191.546083000503,
+      "min_ms": 3191.546083000503,
+      "repeats": 1,
+      "ns_per_mac": 180.3671424583437
+    },
+    {
+      "kernel": "systolic output_stationary bf16/bf16 16x16",
+      "engine": "vectorized",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "bitwise_parity_with_cycle_engine": true,
+      "median_ms": 52.73783400116372,
+      "min_ms": 52.61004100066202,
+      "repeats": 5,
+      "ns_per_mac": 2.9804277208773984
+    },
+    {
+      "kernel": "systolic output_stationary bf16/bf16 16x16",
+      "engine": "cycle",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "bitwise_parity_with_cycle_engine": true,
+      "median_ms": 3667.741125000248,
+      "min_ms": 3667.741125000248,
+      "repeats": 1,
+      "ns_per_mac": 207.27884504531565
+    },
+    {
+      "kernel": "sequential bf16 RNE",
+      "engine": "numpy",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "median_ms": 50.77566699947056,
+      "min_ms": 50.05216599965934,
+      "repeats": 5,
+      "ns_per_mac": 2.869537749083939
+    },
+    {
+      "kernel": "sequential bf16 chunk16",
+      "engine": "numpy",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "median_ms": 51.762416998826666,
+      "min_ms": 51.44362500141142,
+      "repeats": 5,
+      "ns_per_mac": 2.925302971667631
+    },
+    {
+      "kernel": "sequential bf16 Kahan",
+      "engine": "numpy",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "median_ms": 110.22075000073528,
+      "min_ms": 109.93129200141993,
+      "repeats": 5,
+      "ns_per_mac": 6.229019165080616
+    },
+    {
+      "kernel": "hopper-inspired N_C=128",
+      "engine": "numpy",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "median_ms": 39.82516699943517,
+      "min_ms": 39.711374998660176,
+      "repeats": 5,
+      "ns_per_mac": 2.2506808245304346
+    },
+    {
+      "kernel": "quantize MXFP4 (A and B)",
+      "engine": "numpy",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "median_ms": 38.1623329994909,
+      "min_ms": 37.36100000060105,
+      "repeats": 5,
+      "ns_per_mac": 2.1567073680448687
+    },
+    {
+      "kernel": "quantize NVFP4 (A and B)",
+      "engine": "numpy",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "median_ms": 36.01912500016624,
+      "min_ms": 35.52487500019197,
+      "repeats": 5,
+      "ns_per_mac": 2.035586039234655
+    },
+    {
+      "kernel": "fp64 BLAS matmul",
+      "engine": "numpy",
+      "shape": "down_proj",
+      "mkn": [
+        20,
+        1536,
+        576
+      ],
+      "median_ms": 0.32245900001726113,
+      "min_ms": 0.32204199851548765,
+      "repeats": 5,
+      "ns_per_mac": 0.018223458750252115
+    },
+    {
+      "kernel": "top-5 selection (80 x 49152 logits)",
+      "engine": "numpy",
+      "shape": "logits",
+      "median_ms": 31.276875000912696,
+      "min_ms": 30.631000001449138,
+      "repeats": 5
+    },
+    {
+      "kernel": "top-1/top-2 margin (80 x 49152 logits)",
+      "engine": "numpy",
+      "shape": "logits",
+      "median_ms": 26.61420900039957,
+      "min_ms": 26.26475000033679,
+      "repeats": 5
+    },
+    {
+      "kernel": "full stable argsort (pre-v1.0 top-k)",
+      "engine": "numpy",
+      "shape": "logits",
+      "median_ms": 331.92137500009267,
+      "min_ms": 331.2538330010284,
+      "repeats": 5
+    }
+  ]
+}

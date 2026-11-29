@@ -1,0 +1,84 @@
+comparison_id,dimension,varied,trace_control_passed,first_source_op,first_source_kind,first_affected_layer,num_sources,source_kinds,ops_invariant,ops_source,ops_propagated,ops_absorbed
+bs2|factual_capitals[:13]|vs:ref:factual_capitals[:13],batch_size,batch_size=2,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs4|factual_capitals[:13]|vs:ref:factual_capitals[:13],batch_size,batch_size=4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs8|factual_capitals[:13]|vs:ref:factual_capitals[:13],batch_size,batch_size=8,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+order_rev4|factual_capitals[:13]|vs:ref:factual_capitals[:13],order,reversed_order_b4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs2|code_fibonacci[:13]|vs:ref:code_fibonacci[:13],batch_size,batch_size=2,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs4|code_fibonacci[:13]|vs:ref:code_fibonacci[:13],batch_size,batch_size=4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs8|code_fibonacci[:13]|vs:ref:code_fibonacci[:13],batch_size,batch_size=8,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+order_rev4|code_fibonacci[:13]|vs:ref:code_fibonacci[:13],order,reversed_order_b4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs4|science_boiling[:13]|vs:ref:science_boiling[:13],batch_size,batch_size=4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs8|science_boiling[:13]|vs:ref:science_boiling[:13],batch_size,batch_size=8,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+order_rev4|science_boiling[:13]|vs:ref:science_boiling[:13],order,reversed_order_b4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs4|narrative_village[:13]|vs:ref:narrative_village[:13],batch_size,batch_size=4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs8|narrative_village[:13]|vs:ref:narrative_village[:13],batch_size,batch_size=8,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+order_rev4|narrative_village[:13]|vs:ref:narrative_village[:13],order,reversed_order_b4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs8|math_arithmetic[:13]|vs:ref:math_arithmetic[:13],batch_size,batch_size=8,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs8|list_planets[:13]|vs:ref:list_planets[:13],batch_size,batch_size=8,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs8|instructions_recipe[:13]|vs:ref:instructions_recipe[:13],batch_size,batch_size=8,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+bs8|dialogue_greeting[:13]|vs:ref:dialogue_greeting[:13],batch_size,batch_size=8,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_right+16:factual_capitals|factual_capitals|vs:ref:factual_capitals,padding,right_pad+16,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+1:factual_capitals|factual_capitals|vs:ref:factual_capitals,padding,left_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:factual_capitals:set0|factual_capitals|vs:ref:factual_capitals,composition,neighbours_set0,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:factual_capitals:set1|factual_capitals|vs:ref:factual_capitals,composition,neighbours_set1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:factual_capitals:set2|factual_capitals|vs:ref:factual_capitals,composition,neighbours_set2,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk1:factual_capitals|factual_capitals|vs:ref:factual_capitals,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk4:factual_capitals|factual_capitals|vs:ref:factual_capitals,prefill_chunk,chunk=4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_right+1:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,padding,right_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_right+16:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,padding,right_pad+16,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+1:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,padding,left_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+16:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,padding,left_pad+16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+comp4:code_fibonacci:set0|code_fibonacci|vs:ref:code_fibonacci,composition,neighbours_set0,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:code_fibonacci:set1|code_fibonacci|vs:ref:code_fibonacci,composition,neighbours_set1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:code_fibonacci:set2|code_fibonacci|vs:ref:code_fibonacci,composition,neighbours_set2,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk1:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk4:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+pad_right+16:science_boiling|science_boiling|vs:ref:science_boiling,padding,right_pad+16,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+1:science_boiling|science_boiling|vs:ref:science_boiling,padding,left_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+16:science_boiling|science_boiling|vs:ref:science_boiling,padding,left_pad+16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+comp4:science_boiling:set0|science_boiling|vs:ref:science_boiling,composition,neighbours_set0,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:science_boiling:set1|science_boiling|vs:ref:science_boiling,composition,neighbours_set1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:science_boiling:set2|science_boiling|vs:ref:science_boiling,composition,neighbours_set2,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk1:science_boiling|science_boiling|vs:ref:science_boiling,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk4:science_boiling|science_boiling|vs:ref:science_boiling,prefill_chunk,chunk=4,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk16:science_boiling|science_boiling|vs:ref:science_boiling,prefill_chunk,chunk=16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+pad_right+1:narrative_village|narrative_village|vs:ref:narrative_village,padding,right_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_right+16:narrative_village|narrative_village|vs:ref:narrative_village,padding,right_pad+16,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+1:narrative_village|narrative_village|vs:ref:narrative_village,padding,left_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+16:narrative_village|narrative_village|vs:ref:narrative_village,padding,left_pad+16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+comp4:narrative_village:set0|narrative_village|vs:ref:narrative_village,composition,neighbours_set0,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:narrative_village:set1|narrative_village|vs:ref:narrative_village,composition,neighbours_set1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:narrative_village:set2|narrative_village|vs:ref:narrative_village,composition,neighbours_set2,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk1:narrative_village|narrative_village|vs:ref:narrative_village,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk4:narrative_village|narrative_village|vs:ref:narrative_village,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+chunk16:narrative_village|narrative_village|vs:ref:narrative_village,prefill_chunk,chunk=16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+pad_right+16:math_arithmetic|math_arithmetic|vs:ref:math_arithmetic,padding,right_pad+16,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+1:math_arithmetic|math_arithmetic|vs:ref:math_arithmetic,padding,left_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:math_arithmetic:set0|math_arithmetic|vs:ref:math_arithmetic,composition,neighbours_set0,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:math_arithmetic:set1|math_arithmetic|vs:ref:math_arithmetic,composition,neighbours_set1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:math_arithmetic:set2|math_arithmetic|vs:ref:math_arithmetic,composition,neighbours_set2,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk1:math_arithmetic|math_arithmetic|vs:ref:math_arithmetic,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk4:math_arithmetic|math_arithmetic|vs:ref:math_arithmetic,prefill_chunk,chunk=4,True,L0.k_proj,k_proj,0,2,"{""k_proj"": 1, ""v_proj"": 1}",4,2,388,0
+pad_right+16:list_planets|list_planets|vs:ref:list_planets,padding,right_pad+16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+pad_left+1:list_planets|list_planets|vs:ref:list_planets,padding,left_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+16:list_planets|list_planets|vs:ref:list_planets,padding,left_pad+16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+chunk1:list_planets|list_planets|vs:ref:list_planets,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk4:list_planets|list_planets|vs:ref:list_planets,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+pad_right+16:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,padding,right_pad+16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+pad_left+1:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,padding,left_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+16:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,padding,left_pad+16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+comp4:instructions_recipe:set0|instructions_recipe|vs:ref:instructions_recipe,composition,neighbours_set0,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+comp4:instructions_recipe:set1|instructions_recipe|vs:ref:instructions_recipe,composition,neighbours_set1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+comp4:instructions_recipe:set2|instructions_recipe|vs:ref:instructions_recipe,composition,neighbours_set2,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+chunk1:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk4:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+chunk16:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,prefill_chunk,chunk=16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+pad_right+1:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,padding,right_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_right+16:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,padding,right_pad+16,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+1:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,padding,left_pad+1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+pad_left+16:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,padding,left_pad+16,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0
+comp4:dialogue_greeting:set0|dialogue_greeting|vs:ref:dialogue_greeting,composition,neighbours_set0,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:dialogue_greeting:set1|dialogue_greeting|vs:ref:dialogue_greeting,composition,neighbours_set1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+comp4:dialogue_greeting:set2|dialogue_greeting|vs:ref:dialogue_greeting,composition,neighbours_set2,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk1:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,388,0
+chunk4:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,387,0

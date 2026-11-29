@@ -6,7 +6,7 @@
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
 [![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
 [![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
-[![Tests 329 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
+[![Tests 507 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
 [![Experiments 144 runs](figures/badges/experiments.svg)](docs/REPORT.md)
 [![License MIT](figures/badges/license.svg)](LICENSE)
 [![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
@@ -19,6 +19,33 @@ SystolicDrift began as a cycle-stepped systolic array simulator investigating nu
 This repository is the next stage of that work. The original project established the numerical simulation foundation; this successor extends the investigation toward full-model numerical propagation, inference reproducibility (batch invariance), advanced accumulator and microscaling formats, numerical diagnostics, and mitigation and optimization.
 
 - **Original project (`v0.1.0`):** [BhargavKumarNath/SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift)
+
+---
+
+## Performance, Usability and Conformance (`v1.0`)
+
+`v1.0` turns the research code into a tool and adds one experiment:
+
+- **`systolic-drift` CLI** with ten subcommands (`simulate`, `audit`, `impact`, `batch-audit`, `mitigate`, `study`, `ablation`, `configs`, `reproduce`, `diff`). Prompt sets ship inside the wheel. Every result directory can be re-run from its manifest at the recorded model revision and diffed against the original. Guide: [docs/USAGE.md](docs/USAGE.md).
+- **Profiling-driven speedups with bitwise-identical results.** A vectorised systolic engine (the cycle-stepped engine stays as the tested reference) is 70x to 86x faster per matmul. Partition-based top-k is 10.6x faster. Every committed canonical experiment (v0.1 to v0.5) was re-run and matched at zero tolerance: v0.2 is 8.7x faster end to end, v0.1 8.0x, v0.4 3.5x, v0.5 1.3x. Rust was evaluated and **deferred**: after these fixes, the remaining emulator share caps any native kernel at under 2x (Amdahl).
+- **Log-probability conformance** (`systolic-drift audit`). It scores identical tokens with identical weights on a reference path (CPU, FP32, full forward, as a trainer computes) and on candidate paths (KV-cache decode, chunked prefill, MPS, BF16/FP16 model, emulated arithmetic). It reports per-token `delta logp` and the implied importance ratio. It measures numerical mismatch only, not stale-policy effects.
+
+### Results (`SmolLM2-135M`, 8 prompts + 16 greedy tokens, 281 scored tokens, every path bitwise run-to-run deterministic)
+
+| Question | Finding |
+| :--- | :--- |
+| Do KV-cache decode, chunked prefill or MPS change FP32 log-probabilities? | Barely: at most `8.7e-5` nats, every ratio within `1 +/- 1e-4`, no greedy flips, KL below `1e-10`. Still not bitwise: 0 of 8 sequences have equal logits |
+| BF16 model versus FP32 trainer | Mean abs delta `0.039` nats (about 7,000x the FP32 path effects), 61% of tokens with a ratio more than 1% from 1, **2.5% outside the PPO clip range from numerics alone**, worst ratio `0.19`, 6 of 281 greedy flips |
+| FP16 model | About 10x smaller than BF16: mean abs delta `0.0038`, no token outside the clip range |
+| Does decode or MPS add to BF16 mismatch? | Little: within 7% of BF16 alone |
+| BF16 projection operands with FP32 accumulation (emulated, all 210 projections) | Mean abs delta `0.0068`, about one sixth of a BF16 model. With BF16 chunked accumulation instead: `0.061`, 5.3% outside the clip range |
+| Which tokens are affected? | Low-probability ones: tokens with abs delta > 0.2 have median reference log-prob -3.6 to -6.9 (overall -0.76). Greedy tokens mismatch 2.3x to 2.8x less than prompt tokens on BF16 |
+
+Full results: [docs/REPORT_V1_0.md](docs/REPORT_V1_0.md). Method: [docs/CONFORMANCE.md](docs/CONFORMANCE.md). Canonical output: [report](results/conformance/experiment_20261129T111645Z_fe110df5/report.md).
+
+![Per-token log-probability mismatch by execution path](figures/v10_conformance_logprob_mismatch.png)
+
+![Measured speedups with identical results](figures/v10_performance.png)
 
 ---
 
@@ -328,11 +355,14 @@ systolic-drift/
 ├── docs/ARITHMETIC_MODELS.md # v0.4 sources, spec choices, Hopper assumptions, costs, API
 ├── docs/REPORT_V0_5.md       # v0.5 write-up: mitigation and cost/accuracy optimisation
 ├── docs/MITIGATION.md        # v0.5 method: execution plans, families, budgets, cost model, CI
+├── docs/REPORT_V1_0.md       # v1.0 write-up: profiling, engine speedups, Rust decision, conformance
+├── docs/CONFORMANCE.md       # v1.0 method: execution paths, log-prob metrics, validity gates
+├── docs/USAGE.md             # v1.0 CLI, Python API, result directories, layering, support matrix
 ├── docs/IMPLEMENTATION_STATUS.md  # Verified milestone progress
 ├── pyproject.toml            # Dependencies (numpy, torch, transformers, pytest, matplotlib)
 ├── src/systolic_drift/
 │   ├── dtypes.py             # IEEE RNE casting & MAC rounding (FP64/FP32/BF16/FP16/FP8)
-│   ├── simulator.py          # Cycle-stepped 2D PE grid (weight-stationary & output-stationary)
+│   ├── simulator.py          # 2D PE grid (WS & OS): vectorised engine + cycle-stepped reference
 │   ├── tiling.py             # Tile slicing, edge padding, and M/N/K traversal schedules
 │   ├── tensors.py            # HuggingFace tensor extractor + deterministic synthetic fallback
 │   ├── metrics.py            # Cosine sim, rel L2, max abs, top-1% tail error, cycle stats
@@ -355,7 +385,11 @@ systolic-drift/
 │   ├── pareto.py             # v0.5 analysis: Pareto frontier, error budgets, budget selection
 │   ├── plans.py              # v0.5 runtime: multi-projection execution plans and evaluation
 │   ├── mitigation.py         # v0.5 families, sensitivity ranking, sweeps, held-out validation
-│   └── mitigation_reporting.py  # v0.5 result directory, figures and report.md
+│   ├── mitigation_reporting.py  # v0.5 result directory, figures and report.md
+│   ├── conformance.py        # v1.0 runtime: execution paths, teacher-forced log-prob conformance
+│   ├── conformance_reporting.py  # v1.0 result directory, figures and report.md
+│   ├── cli/                  # v1.0 `systolic-drift` command line (one module per command)
+│   └── data/prompts/         # Packaged prompt sets: smoke_v0_2.jsonl (4), batch_v0_3.jsonl (8)
 ├── scripts/
 │   ├── run_experiments.py    # Executes 144-run ablation sweep -> CSV/JSON
 │   ├── make_charts.py        # Generates comparison charts -> figures/
@@ -363,6 +397,7 @@ systolic-drift/
 │   ├── run_batch_invariance.py  # v0.3 batch-invariance experiment -> results/batch_invariance/
 │   ├── run_arithmetic_study.py  # v0.4 matmul-level study -> results/arithmetic_study/
 │   ├── run_mitigation.py     # v0.5 mitigation experiment -> results/mitigation/
+│   ├── benchmark_core.py     # v1.0 offline Core kernel benchmark (both simulator engines)
 │   ├── make_showcase_figures.py  # README showcase figures (v0.2 to v0.5) -> figures/
 │   └── analyze_position_sensitivity.py  # v0.2 post-hoc position/depth analysis
 ├── tests/
@@ -381,10 +416,12 @@ systolic-drift/
 │   ├── test_cost.py          # v0.5 exact cost counts, consistency with the emulator
 │   ├── test_pareto.py        # v0.5 frontier, budgets and selection edge cases
 │   ├── test_plans.py         # v0.5 plan control, v0.2 equivalence, hook cleanup
-│   └── test_mitigation.py    # v0.5 experiment on tiny local Llama: checks, sweeps, artifacts
-├── prompts/smoke_v0_2.jsonl  # Fixed 4-prompt workload for v0.2
-├── prompts/batch_v0_3.jsonl  # Fixed 8-prompt workload for v0.3
-├── results/                  # v0.1 ablation, v0.2 model_impact/, v0.3 batch_invariance/, v0.4 arithmetic_impact/ and arithmetic_study/, v0.5 mitigation/ and mitigation_mps/ (MPS calibration)
+│   ├── test_mitigation.py    # v0.5 experiment on tiny local Llama: checks, sweeps, artifacts
+│   ├── test_simulator_engines.py  # v1.0 vectorised vs cycle engine: bitwise outputs and counters
+│   ├── test_conformance.py   # v1.0 log-prob metrics, paths, tiny-Llama conformance (+ SmolLM2)
+│   ├── test_cli.py           # v1.0 CLI: help, simulate, audit, impact, reproduce, diff, shims
+│   └── test_architecture.py  # v1.0 layering: Core and Analysis import without torch
+├── results/                  # v0.1 ablation, v0.2 model_impact/, v0.3 batch_invariance/, v0.4 arithmetic_impact/ and arithmetic_study/, v0.5 mitigation/ and mitigation_mps/ (MPS calibration), v1.0 conformance/ and benchmarks/
 └── figures/                  # Generated PNG charts and README SVG badges
 ```
 
@@ -400,14 +437,27 @@ uv sync    # Python 3.12 (.python-version), locked dependencies (uv.lock)
 
 ### 2. Run Unit Tests (offline safe)
 
-329 tests cover IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, the v0.2 hook, analysis and experiment paths, the v0.3 padding contract, chunked prefill, tracer, planted-source attribution and kernel probe on tiny locally constructed models, the v0.4 MX/NVFP4 reference vectors, Hopper-inspired accumulator analytics, stochastic rounding, Kahan and emulator equivalences, the v0.5 analytical cost counts, Pareto and budget selection, execution-plan controls and the mitigation experiment on a tiny local Llama, and the CI comparator. Two extra tests load `SmolLM2-135M` and are opt-in:
+507 tests cover the v1.0 bitwise parity of the vectorised and cycle-stepped systolic engines, the CLI end to end on a tiny local checkpoint (including `reproduce` and `diff`), the Core/Analysis layering, log-probability conformance metrics and paths, and IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, the v0.2 hook, analysis and experiment paths, the v0.3 padding contract, chunked prefill, tracer, planted-source attribution and kernel probe on tiny locally constructed models, the v0.4 MX/NVFP4 reference vectors, Hopper-inspired accumulator analytics, stochastic rounding, Kahan and emulator equivalences, the v0.5 analytical cost counts, Pareto and budget selection, execution-plan controls and the mitigation experiment on a tiny local Llama, and the CI comparator and v0.5 selection-consistency gate. Three extra tests load `SmolLM2-135M` and are opt-in:
 
 ```bash
 uv run pytest
 SYSTOLIC_DRIFT_RUN_SLOW=1 uv run pytest -m slow
 ```
 
-### 3. Run Experiments and Generate Figures
+### 3. Command Line
+
+```bash
+uv run systolic-drift --help
+uv run systolic-drift simulate --input-dtype fp8_e4m3 --acc-dtype bf16 --array-size 16x16   # offline
+uv run systolic-drift audit --generate-tokens 16 \
+    --candidate decode:prefill=1 --candidate bf16:dtype=bfloat16 --candidate mps:device=mps
+uv run systolic-drift reproduce results/model_impact/experiment_20261128T150446Z_cd7dfd45 --diff
+uv run python scripts/benchmark_core.py      # Core kernel timings, both engines
+```
+
+The canonical v1.0 conformance run (`results/conformance/`) takes about 4 min and 2.2 GB peak RSS on an M1. See [docs/USAGE.md](docs/USAGE.md) for every command, the Python API and the result layout.
+
+### 3b. Run the v0.1 Experiments and Generate Figures
 
 ```bash
 uv run python scripts/run_experiments.py
@@ -427,16 +477,18 @@ uv run python scripts/make_charts.py
 | :--- | :--- | :--- | :--- |
 | `ci.yml` (every push and PR) | `lint` | Ubuntu | `ruff check` and `ruff format --check` over the whole repository |
 | | `test` | Ubuntu (Python 3.10 to 3.13), macOS 15 arm64 (3.12) | Full offline suite on tiny local models |
-| | `package` | Ubuntu | `uv.lock` freshness, sdist/wheel build, clean-venv install and import of every module (including the v0.5 modules) |
-| | `integration` | Ubuntu | Real SmolLM2-135M tests: v0.2 intervention and v0.3 batch-invariance smoke (model cached) |
+| | `package` | Ubuntu | `uv.lock` freshness, sdist/wheel build, clean-venv install and import of every module (including the v1.0 CLI and conformance modules), packaged prompt sets, and CLI smoke tests from the installed wheel: `--version`, every subcommand's `--help`, `python -m systolic_drift`, and an offline `simulate` run on both engines that must agree |
+| | `integration` | Ubuntu | Real SmolLM2-135M tests: v0.2 intervention, v0.3 batch-invariance and v1.0 conformance smoke (model cached) |
 | `numerical-regression.yml` (main, nightly, manual) | `v01-ablation` | macOS 15 arm64 | Re-runs the 144-run v0.1 ablation and compares it with `results/ablation_summary.csv` |
 | | `v02-model-impact` (3 shards) | macOS 15 arm64 | Re-runs all 60 v0.2 interventions at the pinned model revision, requires every validity check to pass, and compares with the committed canonical results |
-| | `v03-batch-invariance` | macOS 15 arm64 | Re-runs the v0.3 CPU experiment, requires run-to-run determinism, reference revisit and trace controls, then compares deviation magnitudes (absolute bounds), flips (exact) and the bitwise invariance structure, first source operations and kernel probe (exact, platform-specific) |
+| | `v03-batch-invariance` | macOS 15 arm64 | Re-runs the v0.3 CPU experiment, requires run-to-run determinism, reference revisit and trace controls, then compares deviation magnitudes (absolute bounds), flips (exact) and the bitwise invariance structure, first source operations and kernel probe (exact, against a runner reference in `results/ci_reference/`; the M1 comparison is reported, not gated) |
 | | `v04-arithmetic-impact` (3 shards) | macOS 15 arm64 | Re-runs the 108 v0.4 interventions (18 format and accumulator configurations), requires every validity check, then compares errors, logit impact, flips and operation counts with the committed results; FP64-accumulation rows must have exactly zero accumulation error |
 | | `v04-arithmetic-study` | macOS 15 arm64 | Re-runs the seeded matmul-level study and compares all 138 rows (errors near exact, counts and labels exact) |
-| | `v05-mitigation` (3 family shards) | macOS 15 arm64 | Re-runs each v0.5 strategy family over all 210 projections, requires every validity check, then compares plan structure and analytical cost (exact), budget selections and held-out verdicts (exact), and whole-model accuracy and sensitivity profiles (calibrated ratio bounds). Wall-clock time is uploaded, never gated |
+| | `v10-conformance` | macOS 15 arm64 | Runs `systolic-drift audit` on the seven CPU candidates of the canonical v1.0 run, requires every path to be run-to-run deterministic and the scored token ids to match, then compares structure (exact), FP32-path mismatch (absolute bounds) and reduced-precision and emulated mismatch (ratio bounds) via `scripts/ci/check_conformance.sh` |
+| `benchmarks.yml` (weekly, manual; never gates) | `core` | macOS 15 arm64, Ubuntu | Runs `scripts/benchmark_core.py` and uploads measured kernel timings; fails only if the vectorised engine stops matching the cycle-stepped reference bitwise |
+| | `v05-mitigation` (3 family shards) | macOS 15 arm64 | Re-runs each v0.5 strategy family over all 210 projections, requires every validity check, then compares plan structure and analytical cost (exact; ranked plans must follow the run's own sensitivity ranking), budget selections and held-out verdicts (exact), and whole-model accuracy and sensitivity profiles (calibrated ratio bounds). Wall-clock time is uploaded, never gated |
 
-These jobs check that the software reproduces its own committed results; none of them validates hardware behaviour. v0.5 was calibrated with a second CPU process run as the three CI shards (every non-wall-clock cell identical) and an MPS run. MPS left costs, plan memberships, all budget selections and single-projection flip counts unchanged, but moved whole-model plan KL by up to 1.41x: with every projection rounding activations to BF16, tiny input differences flip rounding decisions and cascade. Its accuracy gates therefore use symmetric ratio bounds (`--ratio`, bounded below as well as above) at 5x to 10x the observed deviation. v0.4 tolerances were calibrated with a second CPU process (bitwise identical for the model run and the study) and an MPS run of the same 108 interventions (at most `8.9e-4` relative drift for projection errors, `1.03e-2` for logit rel L2, `2.3e-2` for mean KL; flips and operation counts unchanged); CI keeps about a 5x margin. v0.3 tolerances were calibrated the same way: a second process and a 1-thread run reproduced every logit digest exactly, and the MPS run bounded magnitude drift (`3.2e-4` logit, `3.2e-9` KL; CI uses about 10x). The bitwise structure step is exact and depends on the runner's BLAS/SDPA kernels; see [docs/BATCH_INVARIANCE.md](docs/BATCH_INVARIANCE.md#continuous-integration) for what to do if only that step fails. v0.2 regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
+These jobs check that the software reproduces its own committed results; none of them validates hardware behaviour. **Runner calibration (2026-11-29).** The first GitHub runs (macos-15-arm64, macOS 15.8.2) failed v0.1, v0.3 and v0.5 gates that had been calibrated only on the M1 and its MPS backend. Two runner runs were bitwise identical to each other, so the differences are platform numerics, not nondeterminism or regressions. Headline results held on the runner: v0.3 validity and magnitudes, v0.5 budget selections and held-out verdicts. Three gates were re-derived from the runner data. (1) The v0.3 bitwise structure (32/132 outcomes differ from the M1) is gated against a committed runner reference. (2) v0.5 ranked plans swap one near-tied unit at the k boundary in 3 plans; they are checked for consistency with the run's own ranking (`scripts/ci/check_plan_selection.py`). (3) v0.1 narrow-accumulator and v0.5 sensitivity bounds were widened to 3x to 5x the measured runner shift, and the v0.5 noise-floor plan's ratio floor was raised to FP32 rounding level. The per-gate numbers are in the workflow comments. v1.0 conformance tolerances: a second process and a `--threads 1` run reproduced every CPU row bitwise, so cross-runner tolerances come from the canonical run's MPS paths (FP32 paths: absolute bounds about 10x their magnitude; BF16 and emulated paths: ratio bounds about 5x the CPU-versus-MPS deviation); the gate fails on a planted 1.5x KL change. The vectorised engine was checked by re-running every canonical experiment at zero tolerance (all identical), so the v0.1 to v0.5 jobs are unchanged. v0.5 was calibrated with a second CPU process run as the three CI shards (every non-wall-clock cell identical) and an MPS run. MPS left costs, plan memberships, all budget selections and single-projection flip counts unchanged, but moved whole-model plan KL by up to 1.41x: with every projection rounding activations to BF16, tiny input differences flip rounding decisions and cascade. Its accuracy gates therefore use symmetric ratio bounds (`--ratio`, bounded below as well as above) at 5x to 10x the observed deviation. v0.4 tolerances were calibrated with a second CPU process (bitwise identical for the model run and the study) and an MPS run of the same 108 interventions (at most `8.9e-4` relative drift for projection errors, `1.03e-2` for logit rel L2, `2.3e-2` for mean KL; flips and operation counts unchanged); CI keeps about a 5x margin. v0.3 tolerances were calibrated the same way: a second process and a 1-thread run reproduced every logit digest exactly, and the MPS run bounded magnitude drift (`3.2e-4` logit, `3.2e-9` KL; CI uses about 10x). The bitwise structure step is exact and depends on the runner's BLAS/SDPA kernels; it is gated against `results/ci_reference/macos-15-arm64/batch_invariance/` (see its `PROVENANCE.md` for when to regenerate it). v0.2 regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
 
 ### 5. Run the v0.2 Model-Level Experiment
 

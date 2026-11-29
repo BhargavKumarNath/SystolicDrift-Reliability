@@ -1,0 +1,123 @@
+"""``systolic-drift`` command-line interface (v1.0).
+
+Each command is a thin layer over the Python API: it parses arguments, calls the experiment
+runner and writes a self-contained result directory. The same modules back the historical
+``scripts/run_*.py`` entry points, which keep their arguments and repository-relative defaults.
+"""
+
+import argparse
+import sys
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
+
+from systolic_drift.cli import (
+    ablation,
+    audit,
+    batch_audit,
+    configs,
+    impact,
+    mitigate,
+    reproduce,
+    simulate,
+    study,
+)
+from systolic_drift.cli._common import DEFAULT_RESULTS_DIR
+
+RunFn = Callable[[argparse.Namespace, Sequence[str] | None], tuple[int, Path | None]]
+
+
+@dataclass(frozen=True)
+class Command:
+    summary: str
+    doc: str | None
+    add_arguments: Callable[[argparse.ArgumentParser], None]
+    run: RunFn
+    reproducible: bool = False
+
+
+def _with_root(
+    module: ModuleType, root: Path
+) -> Callable[[argparse.ArgumentParser], None]:
+    return lambda p: module.add_arguments(p, root)
+
+
+def _experiment(module: ModuleType, subdir: str) -> Command:
+    return Command(
+        module.SUMMARY,
+        module.__doc__,
+        _with_root(module, DEFAULT_RESULTS_DIR / subdir),
+        module.run,
+        reproducible=True,
+    )
+
+
+COMMANDS: dict[str, Command] = {
+    simulate.NAME: Command(
+        simulate.SUMMARY, simulate.__doc__, simulate.add_arguments, simulate.run
+    ),
+    audit.NAME: _experiment(audit, "conformance"),
+    impact.NAME: _experiment(impact, "model_impact"),
+    batch_audit.NAME: _experiment(batch_audit, "batch_invariance"),
+    mitigate.NAME: _experiment(mitigate, "mitigation"),
+    study.NAME: _experiment(study, "arithmetic_study"),
+    ablation.NAME: Command(
+        ablation.SUMMARY,
+        ablation.__doc__,
+        _with_root(ablation, DEFAULT_RESULTS_DIR / "ablation"),
+        ablation.run,
+    ),
+    configs.NAME: Command(
+        configs.SUMMARY, configs.__doc__, configs.add_arguments, configs.run
+    ),
+    reproduce.NAME: Command(
+        reproduce.SUMMARY, reproduce.__doc__, reproduce.add_arguments, reproduce.run
+    ),
+    reproduce.DIFF_NAME: Command(
+        reproduce.DIFF_SUMMARY,
+        reproduce.__doc__,
+        reproduce.add_diff_arguments,
+        reproduce.run_diff,
+    ),
+}
+
+
+def _version() -> str:
+    from systolic_drift.experiment import package_version
+
+    return package_version()
+
+
+def _top_parser() -> argparse.ArgumentParser:
+    lines = [f"  {name:<12} {c.summary}" for name, c in COMMANDS.items()]
+    p = argparse.ArgumentParser(
+        prog="systolic-drift",
+        description="Numerical reliability and diagnostics for LLM execution.",
+        epilog="commands:\n"
+        + "\n".join(lines)
+        + "\n\nRun `systolic-drift <command> --help` for the options of a command.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument(
+        "--version", action="version", version=f"systolic-drift {_version()}"
+    )
+    p.add_argument("command", choices=tuple(COMMANDS), metavar="command")
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args or args[0] not in COMMANDS:
+        _top_parser().parse_args(args or ["--help"])
+        return 2  # unreachable: argparse exits on --help / invalid choice
+    name, rest = args[0], args[1:]
+    cmd = COMMANDS[name]
+    p = argparse.ArgumentParser(
+        prog=f"systolic-drift {name}",
+        description=cmd.doc,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    cmd.add_arguments(p)
+    parsed = p.parse_args(rest)
+    return cmd.run(parsed, rest)[0]

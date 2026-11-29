@@ -188,6 +188,24 @@ def resolve_model_revision(model_id: str, revision: str | None) -> str | None:
     return None
 
 
+def load_tokenizer(model_id: str, revision: str | None) -> Any:
+    """Load the tokenizer that belongs to a model identifier or local checkpoint."""
+    from transformers import AutoTokenizer
+
+    return AutoTokenizer.from_pretrained(model_id, revision=revision)
+
+
+def tokenizer_metadata(tokenizer: Any) -> dict[str, Any]:
+    """Tokenizer fields recorded in experiment manifests."""
+    return {
+        "class": type(tokenizer).__name__,
+        "add_special_tokens": True,
+        "bos_token_id": getattr(tokenizer, "bos_token_id", None),
+        "pad_token_id": getattr(tokenizer, "pad_token_id", None),
+        "eos_token_id": getattr(tokenizer, "eos_token_id", None),
+    }
+
+
 def load_hf_model(
     model_id: str,
     revision: str | None,
@@ -195,7 +213,7 @@ def load_hf_model(
     device: str,
 ) -> tuple[nn.Module, Any]:
     """Load a supported causal LM and its tokenizer in eval mode on the requested device."""
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from transformers import AutoModelForCausalLM
 
     if dtype not in SUPPORTED_MODEL_DTYPES:
         raise ValueError(
@@ -208,5 +226,4 @@ def load_hf_model(
     model.eval()
     num_decoder_layers(model)  # fail fast on unsupported architectures
     model.to(dev)
-    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
-    return model, tokenizer
+    return model, load_tokenizer(model_id, revision)

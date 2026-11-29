@@ -73,9 +73,22 @@ def greedy_flips(ref_logits: np.ndarray, test_logits: np.ndarray) -> np.ndarray:
 def top_k_indices(logits: np.ndarray, k: int) -> np.ndarray:
     """Return ``(positions, k)`` token ids ordered by descending logit, ties by lower id."""
     z = _as_logit_matrix(logits, "logits")
-    if not (1 <= k <= z.shape[1]):
-        raise ValueError(f"k must be in [1, vocab={z.shape[1]}], got {k}")
-    return np.argsort(-z, axis=1, kind="stable")[:, :k]
+    vocab = z.shape[1]
+    if not (1 <= k <= vocab):
+        raise ValueError(f"k must be in [1, vocab={vocab}], got {k}")
+    neg = -z
+    if 4 * k >= vocab or np.isnan(z).any():
+        return np.argsort(neg, axis=1, kind="stable")[:, :k]
+    # Exact equivalent of the stable full sort above, without sorting the whole vocabulary
+    # (v1.0 profiling: the full sort was 40% of a v0.5 run). Every top-k entry is <= the k-th
+    # smallest value of -z, so sorting the candidates at or below it (ascending ids, stable)
+    # gives the same ids in the same order, ties included.
+    threshold = np.partition(neg, k - 1, axis=1)[:, k - 1 : k]
+    out = np.empty((z.shape[0], k), dtype=np.intp)
+    for row, (values, thr) in enumerate(zip(neg, threshold, strict=True)):
+        cand = np.flatnonzero(values <= thr[0])
+        out[row] = cand[np.argsort(values[cand], kind="stable")[:k]]
+    return out
 
 
 def top_k_overlap(
@@ -99,7 +112,10 @@ def top1_top2_margin(logits: np.ndarray) -> np.ndarray:
     z = _as_logit_matrix(logits, "logits")
     if z.shape[1] < 2:
         raise ValueError(f"Margin needs vocab >= 2, got {z.shape[1]}")
-    top2 = np.sort(z, axis=1)[:, -2:]
+    # Partition places exactly the sorted values at the last two positions (NaN last, as in
+    # np.sort), without sorting the whole vocabulary.
+    v = z.shape[1]
+    top2 = np.partition(z, (v - 2, v - 1), axis=1)[:, -2:]
     return top2[:, 1] - top2[:, 0]
 
 
@@ -290,3 +306,96 @@ def activation_profile(activation: np.ndarray) -> dict[str, float]:
         "max_abs": max_abs,
         "crest_factor": max_abs / rms if rms > 0 else 0.0,
     }
+
+
+# --------------------------------------------------------------------------------------------
+# Teacher-forced log-probability conformance (v1.0)
+# --------------------------------------------------------------------------------------------
+
+DEFAULT_RATIO_THRESHOLDS: tuple[float, ...] = (1e-3, 1e-2, 0.2)
+
+
+def token_logprobs(logits: np.ndarray, token_ids: np.ndarray) -> np.ndarray:
+    """``log p(x_{t+1} | x_{<=t})`` for ``t = 0 .. T-2`` of one teacher-forced sequence.
+
+    ``logits`` is ``(T, V)`` (position ``t`` predicts token ``t + 1``) and ``token_ids`` is
+    ``(T,)``. The log-softmax is computed in float64 after an explicit upcast. Returns ``(T-1,)``.
+    """
+    z = _as_logit_matrix(logits, "logits")
+    ids = np.asarray(token_ids)
+    if ids.ndim != 1 or ids.shape[0] != z.shape[0]:
+        raise ValueError(
+            f"token_ids must have shape ({z.shape[0]},) to match logits, got {ids.shape}"
+        )
+    if not np.issubdtype(ids.dtype, np.integer):
+        raise ValueError(f"token_ids must be integers, got dtype {ids.dtype}")
+    if z.shape[0] < 2:
+        raise ValueError("A sequence needs at least 2 tokens to score a next token")
+    targets = ids[1:]
+    if targets.min() < 0 or targets.max() >= z.shape[1]:
+        raise ValueError(f"token ids out of range [0, {z.shape[1]})")
+    logp = log_softmax(z[:-1])
+    return logp[np.arange(targets.shape[0]), targets]
+
+
+def logprob_conformance(
+    logp_ref: np.ndarray,
+    logp_test: np.ndarray,
+    ratio_thresholds: tuple[float, ...] = DEFAULT_RATIO_THRESHOLDS,
+) -> dict[str, Any]:
+    """Token-level conformance statistics between two paths scoring the same tokens.
+
+    With ``delta_t = logp_ref(t) - logp_test(t)`` and the implied importance ratio
+    ``ratio_t = exp(logp_test(t) - logp_ref(t)) = exp(-delta_t)``:
+
+    * ``delta_mean`` (signed; a systematic offset), ``delta_mean_abs``, ``delta_rms``,
+      ``delta_max_abs``;
+    * ``ratio_min`` / ``ratio_max``;
+    * ``frac_ratio_dev_gt_<eps>``: fraction of tokens with ``|ratio_t - 1| > eps`` (``eps = 0.2``
+      is the common PPO clip range; reaching it here would come from numerics alone, not from a
+      stale policy).
+
+    Inputs are 1-D float arrays of equal length. Non-finite log-probabilities are counted and
+    propagate into the statistics as NaN/Inf rather than being dropped.
+    """
+    r = np.asarray(logp_ref, dtype=np.float64)
+    t = np.asarray(logp_test, dtype=np.float64)
+    if r.ndim != 1 or r.shape != t.shape or r.size == 0:
+        raise ValueError(
+            f"Expected two non-empty 1-D arrays of equal length, got {r.shape} and {t.shape}"
+        )
+    for eps in ratio_thresholds:
+        if not eps > 0:
+            raise ValueError(f"ratio thresholds must be > 0, got {eps}")
+    delta = r - t
+    with np.errstate(over="ignore", invalid="ignore"):
+        ratio = np.exp(-delta)
+    out: dict[str, Any] = {
+        "num_tokens": int(r.size),
+        "delta_mean": float(np.mean(delta)),
+        "delta_mean_abs": float(np.mean(np.abs(delta))),
+        "delta_rms": float(np.sqrt(np.mean(delta * delta))),
+        "delta_max_abs": float(np.max(np.abs(delta))),
+        "ratio_min": float(np.min(ratio)),
+        "ratio_max": float(np.max(ratio)),
+        "non_finite_count": int(
+            np.count_nonzero(~np.isfinite(r)) + np.count_nonzero(~np.isfinite(t))
+        ),
+    }
+    for eps in ratio_thresholds:
+        out[f"frac_ratio_dev_gt_{eps:g}"] = float(np.mean(np.abs(ratio - 1.0) > eps))
+    return out
+
+
+def sequence_logprob_deltas(
+    logp_ref: list[np.ndarray], logp_test: list[np.ndarray]
+) -> np.ndarray:
+    """Per-sequence ``sum_t delta_t`` (the log of the inverse sequence-level ratio)."""
+    if len(logp_ref) != len(logp_test) or not logp_ref:
+        raise ValueError("Expected two non-empty lists of equal length")
+    return np.array(
+        [
+            float(np.sum(np.asarray(a, np.float64) - np.asarray(b, np.float64)))
+            for a, b in zip(logp_ref, logp_test, strict=True)
+        ]
+    )

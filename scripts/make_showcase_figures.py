@@ -31,6 +31,9 @@ V03_CPU = REPO / "results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7"
 V03_MPS = REPO / "results/batch_invariance/experiment_20261128T234653Z_8c001952"
 V04_IMPACT = REPO / "results/arithmetic_impact/experiment_20261129T004835Z_27af3df5"
 V04_STUDY = REPO / "results/arithmetic_study/experiment_20261129T002720Z_202f47d1"
+V10_CONFORMANCE = REPO / "results/conformance/experiment_20261129T111645Z_fe110df5"
+V10_BENCH = REPO / "results/benchmarks/core_m1.json"
+V10_REPRO = REPO / "results/benchmarks/v1_0_reproduction.json"
 
 # Validated categorical order (dataviz reference palette, light mode); used in fixed order.
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"]
@@ -712,6 +715,124 @@ def v05(out: Path, written: list[str], d: Path) -> None:
         _save(fig, out, "v05_selective_upgrade_curve.png", note, written)
 
 
+# --------------------------------------------------------------------------------------------
+# v1.0
+# --------------------------------------------------------------------------------------------
+
+
+def v10(out: Path, written: list[str]) -> None:
+    # Per-token |delta logp| distribution per execution path (log scale).
+    tokens = _rows(V10_CONFORMANCE / "token_metrics.csv")
+    comps = _rows(V10_CONFORMANCE / "comparisons.csv")
+    order = sorted(
+        (c["candidate"] for c in comps),
+        key=lambda c: statistics.median(
+            abs(_f(t["delta_logp"])) for t in tokens if t["candidate"] == c
+        ),
+    )
+    kind = {
+        c["candidate"]: (
+            2
+            if c["emulate"] not in ("", "None")
+            else 1
+            if c["dtype"] != "float32"
+            else 0
+        )
+        for c in comps
+    }
+    kind_names = (
+        "FP32, different execution path (KV-cache decode, chunked prefill, MPS)",
+        "reduced-precision model dtype (BF16 / FP16 weights and activations)",
+        "SystolicDrift emulation on every decoder projection",
+    )
+    floor = 1e-12
+    fig, ax = plt.subplots(figsize=(8.6, 5.4))
+    for i, c in enumerate(order):
+        vals = sorted(
+            max(abs(_f(t["delta_logp"])), floor) for t in tokens if t["candidate"] == c
+        )
+        col = SERIES[kind[c]]
+        ax.scatter(vals, [i] * len(vals), s=7, alpha=0.25, color=col, linewidths=0)
+        ax.plot([statistics.median(vals)], [i], marker="|", markersize=14, color=INK)
+        ax.plot([vals[-1]], [i], marker="o", markersize=4, color=col)
+    for k, name in enumerate(kind_names):
+        ax.scatter([], [], color=SERIES[k], label=name, s=14)
+    ax.axvline(math.log(1.2), color=INK_2, linestyle="--", linewidth=1)
+    ax.text(
+        math.log(1.2),
+        -0.6,
+        " ratio 1.2\n (PPO clip)",
+        fontsize=7,
+        color=INK_2,
+        va="bottom",
+    )
+    ax.set_xscale("log")
+    ax.set_yticks(range(len(order)))
+    ax.set_yticklabels(order, fontsize=8)
+    ax.set_xlabel(
+        "per-token |logp_ref - logp_candidate| [nats] (bar: median, dot: max)"
+    )
+    ax.set_title("v1.0: per-token log-prob mismatch vs CPU FP32 full forward")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.45, -0.13), fontsize=7)
+    n_tok = len([t for t in tokens if t["candidate"] == order[0]])
+    note = (
+        f"SmolLM2-135M, {n_tok} teacher-forced tokens, identical weights, every path bitwise "
+        "run-to-run deterministic; M1, measured; emulation is software.\n"
+        f"Source: {V10_CONFORMANCE.relative_to(REPO)}"
+    )
+    _save(fig, out, "v10_conformance_logprob_mismatch.png", note, written)
+
+    # Measured speedups: kernels (cycle vs vectorised engine) and whole experiments.
+    bench = json.loads(V10_BENCH.read_text())
+    repro = json.loads(V10_REPRO.read_text())
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.4, 4.0))
+    kern = defaultdict(dict)
+    for c in bench["cases"]:
+        if c["kernel"].startswith("systolic"):
+            df = "WS" if "weight" in c["kernel"] else "OS"
+            kern[f"{df} {c['shape']}"][c["engine"]] = c["median_ms"]
+    labels = list(kern)
+    y = range(len(labels))
+    a1.barh([i + 0.2 for i in y], [kern[k]["cycle"] for k in labels], height=0.4,
+            color=SERIES[1], label="cycle-stepped (reference)")  # fmt: skip
+    a1.barh([i - 0.2 for i in y], [kern[k]["vectorized"] for k in labels], height=0.4,
+            color=SERIES[0], label="vectorised (default)")  # fmt: skip
+    for i, k in enumerate(labels):
+        a1.text(kern[k]["cycle"], i + 0.2, f" {kern[k]['cycle'] / kern[k]['vectorized']:.0f}x",
+                va="center", fontsize=7, color=INK)  # fmt: skip
+    a1.set_xscale("log")
+    a1.set_yticks(list(y))
+    a1.set_yticklabels(labels)
+    a1.set_xlabel("median ms per matmul (16x16 array, BF16)")
+    a1.set_xlim(right=max(v["cycle"] for v in kern.values()) * 3)
+    a1.set_title("Systolic engine (bitwise-identical output)")
+    a1.legend(fontsize=7, loc="lower right")
+    exps = repro["experiments"]
+    names = [e["experiment"] for e in exps]
+    ye = range(len(names))
+    a2.barh([i + 0.2 for i in ye], [e["wall_time_s_v0x"] for e in exps], height=0.4,
+            color=SERIES[1], label="v0.x (committed manifest)")  # fmt: skip
+    a2.barh([i - 0.2 for i in ye], [e["wall_time_s_v1_0"] for e in exps], height=0.4,
+            color=SERIES[0], label="v1.0 re-run")  # fmt: skip
+    for i, e in enumerate(exps):
+        tag = "identical" if e["identical"] else "DIFFERENT"
+        a2.text(e["wall_time_s_v0x"], i + 0.2,
+                f" {e['wall_time_s_v0x'] / e['wall_time_s_v1_0']:.1f}x, {tag}",
+                va="center", fontsize=7, color=INK)  # fmt: skip
+    a2.set_xscale("log")
+    a2.set_xlim(right=max(e["wall_time_s_v0x"] for e in exps) * 12)
+    a2.set_yticks(list(ye))
+    a2.set_yticklabels(names)
+    a2.set_xlabel("measured experiment wall time [s]")
+    a2.set_title("Canonical experiments (diffed at zero tolerance)")
+    a2.legend(fontsize=7, loc="lower right")
+    note = (
+        "Measured wall-clock on one M1 (8 GB), CPU; not hardware latency or simulated cycles. "
+        "Sources: results/benchmarks/core_m1.json, results/benchmarks/v1_0_reproduction.json"
+    )
+    _save(fig, out, "v10_performance.png", note, written)
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output-dir", type=Path, default=REPO / "figures")
@@ -728,6 +849,7 @@ def main() -> int:
     v02(args.output_dir, written)
     v03(args.output_dir, written)
     v04(args.output_dir, written)
+    v10(args.output_dir, written)
     d = args.v05
     if d is None:
         found = sorted((REPO / "results" / "mitigation").glob("experiment_*"))
