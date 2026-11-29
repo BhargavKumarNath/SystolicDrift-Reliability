@@ -6,7 +6,7 @@
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
 [![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
 [![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
-[![Tests 173 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
+[![Tests 284 passed](figures/badges/tests.svg)](#2-run-unit-tests-offline-safe)
 [![Experiments 144 runs](figures/badges/experiments.svg)](docs/REPORT.md)
 [![License MIT](figures/badges/license.svg)](LICENSE)
 [![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
@@ -19,6 +19,41 @@ SystolicDrift began as a cycle-stepped systolic array simulator investigating nu
 This repository is the next stage of that work. The original project established the numerical simulation foundation; this successor extends the investigation toward full-model numerical propagation, inference reproducibility (batch invariance), advanced accumulator and microscaling formats, numerical diagnostics, and mitigation and optimization.
 
 - **Original project (`v0.1.0`):** [BhargavKumarNath/SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift)
+
+---
+
+## Block-Scaled Formats and Accumulator Models (`v0.4`)
+
+`v0.4` adds the arithmetic that low-precision LLM accelerators use and separates its two error sources: **operand quantisation** (the format) and **accumulation** (how products are summed). Every matmul is `EmulatorConfig(operand_format, accumulator)`, so experiments change one at a time:
+
+- **Formats**, implemented from the specifications with hand-derived reference vectors:
+  - OCP MX v1.0: MXFP4 (E2M1) and MXFP8 (E4M3 / E5M2), 32-element blocks, E8M0 power-of-two scales.
+  - NVFP4: E2M1 elements, 16-element blocks with E4M3 scales and an FP32 per-tensor scale; 1D or 16x16 weight blocks.
+  - Per-tensor scaled FP8.
+- **Hopper-inspired FP8 accumulator.** A paper-derived emulator of the DeepSeek-V3 description: 32-product alignment, 14-bit products and accumulator, FP32 promotion every `N_C` products. **It is not validated on Hopper hardware**, and the details the paper leaves out are explicit, tested assumptions.
+- **Mitigations, each with a stated cost:**
+  - promotion interval (`1/N_C` FP32 adds per MAC);
+  - fixed-size partial reductions;
+  - Kahan compensation (4 adds per MAC, one extra register);
+  - stochastic rounding (16 random bits per rounding);
+  - FP32 accumulation.
+
+### Results (software emulation; `SmolLM2-135M`, CPU, FP32, 108 interventions, plus a seeded matmul study)
+
+| Question | Finding |
+| :--- | :--- |
+| Does 14-bit Hopper-inspired accumulation matter at model level? | Not here. With per-tensor FP8 operands, accumulation error (median `1.35e-4` at `N_C=128`, `7.9e-4` without promotion) is far below quantisation error (`2.46e-2`); logit metrics stay within 0.72% of FP64 accumulation for `N_C <= 256`, with identical flips |
+| How large can the accumulation error get? | At K = 4096 without promotion: 0.32% (max-norm) under the default assumptions, **4.9%** with floor truncation and the accumulator inside the alignment. Promotion at `N_C=128` keeps all variants at or below 0.16% |
+| Format ranking (median injected error) | BF16 `1.1e-3` < FP8 per-tensor `2.5e-2` < MXFP8 `3.3e-2` < NVFP4 `8.2e-2` < NVFP4 16x16 weights `1.0e-1` < MXFP4 `1.4e-1`; 4-bit formats: 11 greedy flips each, FP8 formats: 2 to 4 |
+| Why is MXFP8 worse than per-tensor FP8? | The OCP MX scale rule clamps block maxima in (448, 512) x scale: 0.85% of elements, 22% of the squared error |
+| Best BF16 accumulation mitigation | Kahan: 13x lower accumulation error, KL at the most sensitive target `7.4e-2` to `2.8e-4`. 16-element partial reductions: 3.7x. Stochastic rounding: **worse** than RNE at 5 of 6 targets |
+| Block size and outliers | Smaller blocks help NVFP4, but not MXFP4/MXFP8 on Gaussian data (more blocks means more clamping); with 100x outlier channels, 4-bit error on the other channels grows from about `0.21` (block 16) to `0.41` (block 64) |
+
+`bf16_bf16acc_seq_rne` through the v0.4 emulator reproduces every v0.2 `bf16in_bf16acc_os_seq` metric exactly (cross-engine check).
+
+Full results: [docs/REPORT_V0_4.md](docs/REPORT_V0_4.md). Sources, choices where the specs are silent, Hopper assumptions, costs and API: [docs/ARITHMETIC_MODELS.md](docs/ARITHMETIC_MODELS.md). Canonical outputs: [model level](results/arithmetic_impact/experiment_20261129T004835Z_27af3df5/report.md), [matmul study](results/arithmetic_study/experiment_20261129T002720Z_202f47d1/report.md).
+
+![Hopper-inspired accumulation error vs promotion interval](results/arithmetic_study/experiment_20261129T002720Z_202f47d1/figures/hopper_accumulation_vs_nc.png)
 
 ---
 
@@ -215,6 +250,8 @@ systolic-drift/
 ├── docs/MODEL_IMPACT.md      # v0.2 methodology, metric definitions, scope and API
 ├── docs/REPORT_V0_3.md       # v0.3 write-up: batch invariance and execution paths
 ├── docs/BATCH_INVARIANCE.md  # v0.3 methodology, terminology, padding contract, attribution, API
+├── docs/REPORT_V0_4.md       # v0.4 write-up: block-scaled formats and accumulator models
+├── docs/ARITHMETIC_MODELS.md # v0.4 sources, spec choices, Hopper assumptions, costs, API
 ├── docs/IMPLEMENTATION_STATUS.md  # Verified milestone progress
 ├── pyproject.toml            # Dependencies (numpy, torch, transformers, pytest, matplotlib)
 ├── src/systolic_drift/
@@ -232,12 +269,18 @@ systolic-drift/
 │   ├── tracing.py            # v0.3 runtime: read-only per-operation tracer, Llama dataflow graph
 │   ├── invariance.py         # v0.3 analysis: bitwise comparison, run-to-run, op attribution
 │   ├── batch_invariance.py   # v0.3 contexts, determinism checks, comparisons, manifest
-│   └── batch_reporting.py    # v0.3 result directory, figures and report.md
+│   ├── batch_reporting.py    # v0.3 result directory, figures and report.md
+│   ├── formats.py            # v0.4 Core: E2M1/E8M0, MXFP4/MXFP8, NVFP4, per-tensor FP8
+│   ├── accumulators.py       # v0.4 Core: Hopper-inspired, sequential RNE/SR/Kahan/chunked, FP64
+│   ├── emulator.py           # v0.4 Core: EmulatorConfig = operand format + accumulator
+│   ├── config_sets.py        # v0.4 runtime: named model-level configuration sets
+│   └── arithmetic_study.py   # v0.4 analysis: matmul-level controlled study and artifacts
 ├── scripts/
 │   ├── run_experiments.py    # Executes 144-run ablation sweep -> CSV/JSON
 │   ├── make_charts.py        # Generates comparison charts -> figures/
 │   ├── run_model_impact.py   # v0.2 model-level experiment -> results/model_impact/
 │   ├── run_batch_invariance.py  # v0.3 batch-invariance experiment -> results/batch_invariance/
+│   ├── run_arithmetic_study.py  # v0.4 matmul-level study -> results/arithmetic_study/
 │   └── analyze_position_sensitivity.py  # v0.2 post-hoc position/depth analysis
 ├── tests/
 │   ├── test_simulator.py     # Rounding, single-tile equivalence, edge shapes, cancellation probes
@@ -247,10 +290,14 @@ systolic-drift/
 │   ├── test_model_impact.py  # Tiny local Llama integration tests (+ optional SmolLM2 test)
 │   ├── test_batching.py      # v0.3 padding, chunked prefill, tracer, planted-source attribution
 │   ├── test_invariance.py    # v0.3 analytical analysis checks + simulator row invariance
-│   └── test_batch_invariance.py  # v0.3 experiment on tiny local Llama (+ optional SmolLM2 test)
+│   ├── test_batch_invariance.py  # v0.3 experiment on tiny local Llama (+ optional SmolLM2 test)
+│   ├── test_formats.py       # v0.4 MX / NVFP4 / E2M1 / E8M0 reference vectors
+│   ├── test_accumulators.py  # v0.4 Hopper-inspired analytics, SR, Kahan, emulator equivalences
+│   ├── test_arithmetic_impact.py  # v0.4 hook vs direct emulation, tiny-Llama end to end
+│   └── test_arithmetic_study.py   # v0.4 study structure, controls and artifacts
 ├── prompts/smoke_v0_2.jsonl  # Fixed 4-prompt workload for v0.2
 ├── prompts/batch_v0_3.jsonl  # Fixed 8-prompt workload for v0.3
-├── results/                  # v0.1 ablation, v0.2 model_impact/ and v0.3 batch_invariance/ results
+├── results/                  # v0.1 ablation, v0.2 model_impact/, v0.3 batch_invariance/, v0.4 arithmetic_impact/ and arithmetic_study/
 └── figures/                  # Generated PNG charts and README SVG badges
 ```
 
@@ -266,7 +313,7 @@ uv sync    # Python 3.12 (.python-version), locked dependencies (uv.lock)
 
 ### 2. Run Unit Tests (offline safe)
 
-173 tests cover IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, the v0.2 hook, analysis and experiment paths, the v0.3 padding contract, chunked prefill, tracer, planted-source attribution and kernel probe on tiny locally constructed models, and the CI comparator. Two extra tests load `SmolLM2-135M` and are opt-in:
+284 tests cover IEEE RNE bit-patterns, single-tile WS/OS bitwise equivalence, edge shapes, cancellation probes, dataflow reuse invariants, metric edge cases, the v0.2 hook, analysis and experiment paths, the v0.3 padding contract, chunked prefill, tracer, planted-source attribution and kernel probe on tiny locally constructed models, the v0.4 MX/NVFP4 reference vectors, Hopper-inspired accumulator analytics, stochastic rounding, Kahan and emulator equivalences, and the CI comparator. Two extra tests load `SmolLM2-135M` and are opt-in:
 
 ```bash
 uv run pytest
@@ -292,14 +339,16 @@ uv run python scripts/make_charts.py
 | Workflow | Job | Runs on | What it guards |
 | :--- | :--- | :--- | :--- |
 | `ci.yml` (every push and PR) | `lint` | Ubuntu | `ruff check` and `ruff format --check` over the whole repository |
-| | `test` | Ubuntu (Python 3.10 to 3.13), macOS 14 arm64 (3.12) | Full offline suite on tiny local models |
-| | `package` | Ubuntu | `uv.lock` freshness, sdist/wheel build, clean-venv install and import |
+| | `test` | Ubuntu (Python 3.10 to 3.13), macOS 15 arm64 (3.12) | Full offline suite on tiny local models |
+| | `package` | Ubuntu | `uv.lock` freshness, sdist/wheel build, clean-venv install and import of every module (including the v0.4 modules) |
 | | `integration` | Ubuntu | Real SmolLM2-135M tests: v0.2 intervention and v0.3 batch-invariance smoke (model cached) |
-| `numerical-regression.yml` (main, nightly, manual) | `v01-ablation` | macOS 14 arm64 | Re-runs the 144-run v0.1 ablation and compares it with `results/ablation_summary.csv` |
-| | `v02-model-impact` (3 shards) | macOS 14 arm64 | Re-runs all 60 v0.2 interventions at the pinned model revision, requires every validity check to pass, and compares with the committed canonical results |
-| | `v03-batch-invariance` | macOS 14 arm64 | Re-runs the v0.3 CPU experiment, requires run-to-run determinism, reference revisit and trace controls, then compares deviation magnitudes (absolute bounds), flips (exact) and the bitwise invariance structure, first source operations and kernel probe (exact, platform-specific) |
+| `numerical-regression.yml` (main, nightly, manual) | `v01-ablation` | macOS 15 arm64 | Re-runs the 144-run v0.1 ablation and compares it with `results/ablation_summary.csv` |
+| | `v02-model-impact` (3 shards) | macOS 15 arm64 | Re-runs all 60 v0.2 interventions at the pinned model revision, requires every validity check to pass, and compares with the committed canonical results |
+| | `v03-batch-invariance` | macOS 15 arm64 | Re-runs the v0.3 CPU experiment, requires run-to-run determinism, reference revisit and trace controls, then compares deviation magnitudes (absolute bounds), flips (exact) and the bitwise invariance structure, first source operations and kernel probe (exact, platform-specific) |
+| | `v04-arithmetic-impact` (3 shards) | macOS 15 arm64 | Re-runs the 108 v0.4 interventions (18 format and accumulator configurations), requires every validity check, then compares errors, logit impact, flips and operation counts with the committed results; FP64-accumulation rows must have exactly zero accumulation error |
+| | `v04-arithmetic-study` | macOS 15 arm64 | Re-runs the seeded matmul-level study and compares all 138 rows (errors near exact, counts and labels exact) |
 
-v0.3 tolerances were calibrated the same way: a second process and a 1-thread run reproduced every logit digest exactly, and the MPS run bounded magnitude drift (`3.2e-4` logit, `3.2e-9` KL; CI uses about 10x). The bitwise structure step is exact and depends on the runner's BLAS/SDPA kernels; see [docs/BATCH_INVARIANCE.md](docs/BATCH_INVARIANCE.md#continuous-integration) for what to do if only that step fails. v0.2 regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
+These jobs check that the software reproduces its own committed results; none of them validates hardware behaviour. v0.4 tolerances were calibrated with a second CPU process (bitwise identical for the model run and the study) and an MPS run of the same 108 interventions (at most `8.9e-4` relative drift for projection errors, `1.03e-2` for logit rel L2, `2.3e-2` for mean KL; flips and operation counts unchanged); CI keeps about a 5x margin. v0.3 tolerances were calibrated the same way: a second process and a 1-thread run reproduced every logit digest exactly, and the MPS run bounded magnitude drift (`3.2e-4` logit, `3.2e-9` KL; CI uses about 10x). The bitwise structure step is exact and depends on the runner's BLAS/SDPA kernels; see [docs/BATCH_INVARIANCE.md](docs/BATCH_INVARIANCE.md#continuous-integration) for what to do if only that step fails. v0.2 regression tolerances were calibrated by comparing a CPU run with an MPS run of the same interventions (a different FP32 backend): observed drift was at most `8.9e-4` relative for projection metrics and `7e-3` for logit metrics, with identical flip counts and simulated cycles. CI uses 5x to 10x that margin; FP32-rounding-level metrics use absolute bounds. The comparator is `scripts/ci/compare_results.py` (tested in `tests/test_ci_compare.py`). Every uv command in CI runs with `UV_LOCKED=1`. Linux installs use CPU-only torch wheels (`[tool.uv.sources]` in `pyproject.toml`).
 
 ### 5. Run the v0.2 Model-Level Experiment
 
@@ -320,3 +369,17 @@ uv run python scripts/run_batch_invariance.py
 uv run python scripts/run_batch_invariance.py --device mps
 uv run python scripts/run_batch_invariance.py --help
 ```
+
+### 7. Run the v0.4 Arithmetic Experiments
+
+The matmul-level study is NumPy only and runs offline (138 rows, about 1.5 s). The model-level run needs `HuggingFaceTB/SmolLM2-135M`; the full v0.4 set is 108 interventions, about 4.5 min and 1.2 to 1.5 GB peak RSS on an M1 CPU:
+
+```bash
+uv run python scripts/run_arithmetic_study.py
+uv run python scripts/run_model_impact.py --config-set v0.4 --projections q_proj,down_proj \
+    --max-interventions 108 --output-root results/arithmetic_impact
+uv run python scripts/run_model_impact.py --config-set v0.4-accumulation --layers 29 \
+    --projections down_proj --output-root results/arithmetic_impact
+```
+
+`--config-set` is one of `v0.2` (default, unchanged), `v0.4-accumulation`, `v0.4-formats`, `v0.4-mitigation` or `v0.4`; `--configs` selects a subset of the chosen set.

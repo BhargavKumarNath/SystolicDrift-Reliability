@@ -48,6 +48,17 @@ def _ok_rows(results: dict[str, Any]) -> list[dict[str, Any]]:
     return [r for r in results["interventions"] if r["status"] == "ok"]
 
 
+def _flatten_config(config: dict[str, Any], prefix: str = "cfg_") -> dict[str, Any]:
+    """Flatten a (possibly nested) config dict; v0.2 ``SystolicConfig`` columns are unchanged."""
+    flat: dict[str, Any] = {}
+    for k, v in config.items():
+        if isinstance(v, dict):
+            flat.update(_flatten_config(v, f"{prefix}{k}_"))
+        else:
+            flat[f"{prefix}{k}"] = v
+    return flat
+
+
 def flatten_intervention(row: dict[str, Any]) -> dict[str, Any]:
     """One flat CSV row. Column prefixes: ``err_`` numerical error, ``sim_`` simulated cost,
     ``wall_`` measured wall-clock seconds."""
@@ -58,7 +69,7 @@ def flatten_intervention(row: dict[str, Any]) -> dict[str, Any]:
         "projection": row["projection"],
         "module_name": row["module_name"],
         "config_label": row["config_label"],
-        **{f"cfg_{k}": v for k, v in row["config"].items()},
+        **_flatten_config(row["config"]),
     }
     if row["status"] != "ok":
         flat["skip_reason"] = row.get("skip_reason")
@@ -123,7 +134,7 @@ def build_summary(
             "greedy_flip_count": r["logits"]["greedy_flip_count"],
             "greedy_flip_rate": r["logits"]["greedy_flip_rate"],
             "propagation_ratio": r["propagation_ratio"],
-            "simulated_total_cycles": r["simulated_cost"]["total_cycles"],
+            "simulated_total_cycles": r["simulated_cost"].get("total_cycles"),
         }
         for r in ok
     ]
@@ -250,15 +261,14 @@ def render_report(
     out.append("")
     out.append(
         _md_table(
-            ["label", "input", "acc", "dataflow", "loop", "array", "purpose"],
+            ["label", "operands", "accumulator", "reduction", "array", "purpose"],
             [
                 [
                     f"`{c['label']}`",
-                    c["config"]["input_dtype"],
-                    c["config"]["acc_dtype"],
-                    c["config"]["dataflow"],
-                    c["config"]["loop_order"],
-                    f"{c['config']['array_rows']}x{c['config']['array_cols']}",
+                    c["summary"]["operands"],
+                    c["summary"]["accumulator"],
+                    c["summary"]["reduction"],
+                    c["summary"]["array"],
                     c["description"],
                 ]
                 for c in spec["configs"]
@@ -380,7 +390,10 @@ def render_report(
     out += ["## 5. Execution cost (kept separate)", ""]
     out.append(
         "Simulated cycles come from the SystolicDrift idealised array model (wavefront, preload, "
-        "drain; no memory system), summed over the per-prompt matmuls. Measured wall-clock time "
+        "drain; no memory system), summed over the per-prompt matmuls; they exist only for "
+        "systolic-array configurations (`n/a` otherwise). Accumulator models report analytical "
+        "operation counts instead (promotions, alignment groups), in `projection_metrics.csv` "
+        "`sim_*` columns. Measured wall-clock time "
         f"is on `{env['device']}` for this software stack and includes the Python emulator; it is "
         "not an estimate of accelerator latency. The two are not comparable quantities."
     )
@@ -398,8 +411,8 @@ def render_report(
             [
                 [
                     f"`{r['intervention_id']}`",
-                    str(r["simulated_cost"]["total_cycles"]),
-                    str(r["simulated_cost"]["num_macs"]),
+                    _fmt(r["simulated_cost"].get("total_cycles")),
+                    _fmt(r["simulated_cost"].get("num_macs")),
                     _fmt(r["measured_wall_time_s"]["baseline_forward_total"], ".3f"),
                     _fmt(
                         r["measured_wall_time_s"]["intervention_forward_total"], ".3f"
@@ -499,13 +512,18 @@ def _make_figures(results: dict[str, Any], fig_dir: Path) -> list[str]:
     plt.close(fig)
     names.append("projection_vs_logit_error.png")
 
+    ncols = min(len(labels), 6)
+    nrows = math.ceil(len(labels) / ncols)
     fig, axes = plt.subplots(
-        1, len(labels), figsize=(4.2 * len(labels), 4), sharey=True, squeeze=False
+        nrows, ncols, figsize=(4.2 * ncols, 4 * nrows), sharey=True, squeeze=False
     )
+    flat_axes = list(axes.ravel())
+    for ax in flat_axes[len(labels) :]:
+        ax.set_visible(False)
     targets = sorted({(r["layer_idx"], r["projection"]) for r in ok})
     cmap = plt.get_cmap("tab20")
     colour = {t: cmap(i % 20) for i, t in enumerate(targets)}
-    for ax, label in zip(axes[0], labels, strict=True):
+    for ax, label in zip(flat_axes, labels, strict=False):
         for r in (r for r in ok if r["config_label"] == label):
             pts = [
                 (p["hidden_state_index"], p["rel_l2"])
@@ -525,8 +543,9 @@ def _make_figures(results: dict[str, Any], fig_dir: Path) -> list[str]:
         ax.set_title(label, fontsize=9)
         ax.set_xlabel("hidden state index (i = output of layer i-1)")
         ax.grid(True, which="both", alpha=0.3)
-    axes[0][0].set_ylabel("hidden-state rel L2 vs baseline")
-    axes[0][-1].legend(fontsize=6)
+    for row in axes:
+        row[0].set_ylabel("hidden-state rel L2 vs baseline")
+    flat_axes[len(labels) - 1].legend(fontsize=6)
     fig.suptitle(
         "Propagation of a single-projection intervention through the residual stream"
     )

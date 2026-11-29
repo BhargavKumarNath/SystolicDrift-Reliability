@@ -43,8 +43,9 @@ jobs:
         os: [ubuntu-latest]
         python: ["3.10", "3.11", "3.12", "3.13"]
         include:
-          # Apple Silicon (M1) runner: the project's primary development platform.
-          - os: macos-14
+          # Apple Silicon (arm64) runner, matching the M1 development platform. macos-14 was retired
+          # on 2026-11-02; keep this pinned to a supported image (not macos-latest).
+          - os: macos-15
             python: "3.12"
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +80,9 @@ jobs:
                        "systolic_drift.experiment", "systolic_drift.reporting",
                        "systolic_drift.batching", "systolic_drift.tracing",
                        "systolic_drift.invariance", "systolic_drift.batch_invariance",
-                       "systolic_drift.batch_reporting"):
+                       "systolic_drift.batch_reporting", "systolic_drift.formats",
+                       "systolic_drift.accumulators", "systolic_drift.emulator",
+                       "systolic_drift.config_sets", "systolic_drift.arithmetic_study"):
               mod = importlib.import_module(name)
               assert "site-packages" in mod.__file__, mod.__file__
           from importlib.metadata import version

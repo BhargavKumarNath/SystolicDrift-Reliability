@@ -210,7 +210,8 @@ def projection_error_budget(
     simulated_matmul: np.ndarray,
     original_output: np.ndarray,
     replacement_output: np.ndarray,
-    input_dtype: str,
+    input_dtype: str | None,
+    quantized_reference: np.ndarray | None = None,
 ) -> dict[str, dict[str, float]]:
     """Decompose the numerical error at an intervened linear projection.
 
@@ -221,7 +222,10 @@ def projection_error_budget(
     References (float64, computed here):
       * ``ref_exact``: ``A @ W^T`` on the unquantised operands (FP64 dot products; a high-precision
         reference, not a mathematically exact value).
-      * ``ref_quantized``: the same product after quantising both operands once to ``input_dtype``.
+      * ``ref_quantized``: the same product after quantising both operands once to ``input_dtype``,
+        or, when ``quantized_reference`` is given (v0.4 block-scaled formats, where quantisation
+        depends on block and tensor scales), that precomputed FP64 product of the quantised
+        operands including their scales. Exactly one of the two must be provided.
 
     Returned comparisons:
       * ``injected_perturbation``: replacement vs original output. The deviation the rest of the
@@ -247,9 +251,20 @@ def projection_error_budget(
             raise ValueError(f"{name} has shape {np.shape(arr)}, expected {expected}")
 
     ref_exact = a @ w
-    ref_quantized = quantize_tensor(a, input_dtype).astype(
-        np.float64
-    ) @ quantize_tensor(w, input_dtype).astype(np.float64)
+    if (input_dtype is None) == (quantized_reference is None):
+        raise ValueError("Provide exactly one of input_dtype and quantized_reference")
+    if quantized_reference is not None:
+        if np.shape(quantized_reference) != expected:
+            raise ValueError(
+                f"quantized_reference has shape {np.shape(quantized_reference)}, "
+                f"expected {expected}"
+            )
+        ref_quantized = np.asarray(quantized_reference, dtype=np.float64)
+    else:
+        assert input_dtype is not None
+        ref_quantized = quantize_tensor(a, input_dtype).astype(
+            np.float64
+        ) @ quantize_tensor(w, input_dtype).astype(np.float64)
     bias64 = (
         np.zeros(expected[1]) if bias is None else np.asarray(bias, dtype=np.float64)
     )

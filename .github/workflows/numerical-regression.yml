@@ -1,8 +1,10 @@
-# Heavy numerical regression: re-run the v0.1, v0.2 and v0.3 experiments and compare them against
-# the committed canonical results with calibrated tolerances.
+# Heavy numerical regression: re-run the v0.1, v0.2, v0.3 and v0.4 experiments and compare them
+# against the committed canonical results with calibrated tolerances. These jobs check that the
+# software reproduces its own committed results; they do not validate any hardware behaviour.
 #
-# Runs on Apple Silicon (macos-14, M1), the platform the reference results were produced on, with
-# the model pinned to the reference revision. Tolerances were calibrated by comparing a CPU and an
+# Runs on GitHub-hosted Apple Silicon (macos-15, arm64; macos-14 was retired on 2026-11-02) with
+# the model pinned to the reference revision. The reference results were produced on an M1
+# running macOS 27. Tolerances were calibrated by comparing a CPU and an
 # MPS run of the same interventions (a different FP32 backend): observed drift was <= 8.9e-4
 # relative for projection error metrics and <= 7e-3 for logit metrics; flip counts and simulated
 # cycles were identical. CI tolerances keep a 5-10x margin. Metrics at FP32 rounding level are
@@ -38,11 +40,13 @@ env:
   MODEL_REVISION: 93efa2f097d58c2a74874c7e644dbc9b0cee75a2
   V02_REFERENCE: results/model_impact/experiment_20261128T150446Z_cd7dfd45
   V03_REFERENCE: results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7
+  V04_IMPACT_REFERENCE: results/arithmetic_impact/experiment_20261129T004835Z_27af3df5
+  V04_STUDY_REFERENCE: results/arithmetic_study/experiment_20261129T002720Z_202f47d1
 
 jobs:
   v01-ablation:
     name: v0.1 ablation (144 runs)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -93,7 +97,7 @@ jobs:
 
   v02-model-impact:
     name: v0.2 model impact (layer ${{ matrix.layer }})
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -173,12 +177,12 @@ jobs:
   # Flip counts are exact: the smallest reference top-1/top-2 margin (8.0e-3) is 14x the largest
   # observed logit deviation (5.6e-4). The bitwise structure is compared exactly in its own step:
   # it is the experiment's primary result and was exact under (a) and (b), but it depends on the
-  # BLAS/SDPA kernels of the runner image (macOS 14 Accelerate vs the macOS 27 reference machine).
+  # BLAS/SDPA kernels of the runner image (macOS 15 Accelerate vs the macOS 27 reference machine).
   # If only that step fails while validity and magnitude pass, the platform's kernel behaviour
   # differs: record it, then regenerate the reference on the runner (see docs/BATCH_INVARIANCE.md).
   v03-batch-invariance:
     name: v0.3 batch invariance (CPU)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -234,4 +238,133 @@ jobs:
         with:
           name: v03-batch-invariance
           path: out/v03
+          retention-days: 14
+
+  # v0.4 model-level arithmetic impact (CPU, FP32, pinned revision, 18 configurations x q_proj,
+  # down_proj, sharded by layer: 36 interventions per shard). Calibration on the reference M1:
+  # (a) a second independent CPU process reproduced projection_metrics.csv, layer_propagation.csv
+  # and logits_metrics.json exactly; (b) a backend perturbation (the same 108 interventions on MPS)
+  # moved projection error metrics by at most 8.9e-4 relative (injected, quantisation and BF16 /
+  # Hopper accumulation error), logit rel L2 by at most 1.03e-2, mean KL by at most 2.3e-2
+  # relative, and left flips, MAC / promotion / random-bit counts unchanged. FP64-accumulation
+  # rows have accumulation error exactly 0 on both backends; FP32-accumulation rows are at
+  # rounding level (<= 5.2e-7) and get an absolute bound. Tolerances below keep about a 5x margin.
+  v04-arithmetic-impact:
+    name: v0.4 arithmetic impact (layer ${{ matrix.layer }})
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [0, 15, 29]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Cache Hugging Face model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-smollm2-135m-93efa2f0
+      - name: Install
+        run: uv sync
+      - name: Run interventions (CPU, FP32, pinned model revision, v0.4 configuration set)
+        run: >
+          uv run python scripts/run_model_impact.py
+          --revision "$MODEL_REVISION" --config-set v0.4 --layers ${{ matrix.layer }}
+          --projections q_proj,down_proj --no-figures --output-root out/v04
+      - name: Locate result directory
+        id: result
+        run: echo "dir=$(ls -d out/v04/experiment_*)" >> "$GITHUB_OUTPUT"
+      - name: Validity checks must all pass (determinism, control, upstream, repeat)
+        run: |
+          summary="${{ steps.result.outputs.dir }}/summary.json"
+          jq '.checks, {ok: .interventions_ok, skipped: .interventions_skipped}' "$summary"
+          jq -e '(.checks | to_entries | all(.value == true)) and .interventions_skipped == 0 and .interventions_ok == 36' "$summary"
+      - name: Compare errors, logit impact, flips and operation counts
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} all configurations"
+          --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv"
+          --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv"
+          --key intervention_id
+          --metric err_injected_perturbation_rel_l2=5e-3
+          --metric err_input_quantization_error_rel_l2=5e-3
+          --metric logit_logit_rel_l2=5e-2 --metric logit_kl_mean=1e-1:1e-9
+          --metric logit_greedy_flip_count=0 --metric sim_num_macs=0
+      - name: Compare accumulation error by accumulator class
+        run: |
+          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} Hopper-inspired and BF16 accumulation" \
+            --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
+            --key intervention_id \
+            --where "config_label=fp8t_hopper_nc16|fp8t_hopper_nc32|fp8t_hopper_nc64|fp8t_hopper_nc128|fp8t_hopper_nc256|fp8t_hopper_ncinf|bf16_bf16acc_seq_rne|bf16_bf16acc_seq_sr|bf16_bf16acc_seq_kahan|bf16_bf16acc_chunk16_rne" \
+            --metric err_accumulation_error_rel_l2=5e-3
+          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} Hopper-inspired counts" \
+            --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
+            --key intervention_id --where "config_label=fp8t_hopper_nc16|fp8t_hopper_nc32|fp8t_hopper_nc64|fp8t_hopper_nc128|fp8t_hopper_nc256|fp8t_hopper_ncinf" \
+            --metric sim_promotions=0 --metric sim_promotion_fp32_adds=0 --metric sim_alignment_groups=0
+          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} FP64 accumulation (exactly zero)" \
+            --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
+            --key intervention_id \
+            --where "config_label=fp8t_fp64acc|bf16_fp64acc|fp8e4m3_fp64acc|mxfp8e4m3_fp64acc|mxfp4_fp64acc|nvfp4_fp64acc|nvfp4w2d_fp64acc" \
+            --metric err_accumulation_error_rel_l2=0
+          uv run python scripts/ci/compare_results.py --title "v0.4 layer ${{ matrix.layer }} FP32 accumulation (rounding level)" \
+            --reference "$V04_IMPACT_REFERENCE/projection_metrics.csv" \
+            --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
+            --key intervention_id --where config_label=bf16_fp32acc_seq_rne \
+            --metric err_accumulation_error_rel_l2=0:1e-6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v04-arithmetic-impact-layer-${{ matrix.layer }}
+          path: out/v04
+          retention-days: 14
+
+  # v0.4 matmul-level study (NumPy only, seeded, no model). Calibration on the reference M1: a
+  # second process reproduced study.csv byte for byte. Quantisation and the emulated accumulators
+  # use element-wise NumPy operations (the Hopper group sum is exact), so only the FP64 BLAS
+  # reference products (`@`) can move across platforms, at last-bit level. Error metrics therefore
+  # use rtol 1e-6 plus atol 1e-12 (for rows whose reference error is exactly 0); counts, labels
+  # and configuration columns are exact.
+  v04-arithmetic-study:
+    name: v0.4 arithmetic study (matmul level)
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync
+      - name: Run the seeded study
+        run: uv run python scripts/run_arithmetic_study.py --output-root out/v04_study
+      - name: Locate result directory
+        id: result
+        run: echo "dir=$(ls -d out/v04_study/experiment_*)" >> "$GITHUB_OUTPUT"
+      - name: Compare error metrics (near exact)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.4 study errors"
+          --reference "$V04_STUDY_REFERENCE/study.csv"
+          --candidate "${{ steps.result.outputs.dir }}/study.csv"
+          --key row_id --require-all
+          --metric operand_a_rel_l2=1e-6:1e-12 --metric operand_a_rel_l2_non_outlier=1e-6:1e-12
+          --metric quant_rel_l2=1e-6:1e-12 --metric accum_rel_l2=1e-6:1e-12
+          --metric total_rel_l2=1e-6:1e-12 --metric accum_max_norm_rel=1e-6:1e-12
+      - name: Compare counts and labels (exact)
+        run: >
+          uv run python scripts/ci/compare_results.py --title "v0.4 study counts"
+          --reference "$V04_STUDY_REFERENCE/study.csv"
+          --candidate "${{ steps.result.outputs.dir }}/study.csv"
+          --key row_id --require-all
+          --metric operand_a_saturated_fraction=0 --metric num_macs=0 --metric promotions=0
+          --metric promotions_per_mac=0 --metric adds_per_mac=0 --metric standard_format=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v04-arithmetic-study
+          path: out/v04_study
           retention-days: 14

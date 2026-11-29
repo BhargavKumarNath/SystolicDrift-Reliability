@@ -28,6 +28,7 @@ import numpy as np
 import torch
 from torch import nn
 
+from systolic_drift.emulator import EmulatorConfig, MatmulEmulator, config_summary
 from systolic_drift.intervention import InterventionMode, LinearIntervention
 from systolic_drift.metrics import relative_l2_error
 from systolic_drift.model_metrics import (
@@ -57,7 +58,7 @@ class NamedConfig:
     """A labelled SystolicDrift arithmetic configuration and what it is meant to isolate."""
 
     label: str
-    config: SystolicConfig
+    config: SystolicConfig | EmulatorConfig
     description: str
 
 
@@ -152,6 +153,9 @@ class ExperimentSpec:
         if len(set(labels)) != len(labels):
             raise ValueError(f"Duplicate config labels in {labels}")
         for c in self.configs:
+            if isinstance(c.config, EmulatorConfig):
+                MatmulEmulator(c.config)  # raises on invalid formats or accumulators
+                continue
             if not c.config.quantize_inputs:
                 raise ValueError(f"Config '{c.label}': quantize_inputs must be True")
             SystolicArraySimulator(
@@ -339,23 +343,28 @@ def _run_control(
     return check
 
 
+_CONSTANT_STAT_KEYS = ("effective_group_size", "chunks_per_output", "adds_per_mac")
+
+
+def _stats_dict(stats: Any) -> dict[str, Any]:
+    return dict(stats) if isinstance(stats, dict) else asdict(stats)
+
+
 def _sum_stats(records: list[Any]) -> dict[str, Any]:
-    keys = (
-        "total_cycles",
-        "wavefront_cycles",
-        "active_cycles",
-        "preload_cycles",
-        "drain_cycles",
-        "num_tiles",
-        "num_macs",
-        "weight_loads",
-        "output_drains",
-    )
-    out: dict[str, Any] = {
-        k: int(sum(getattr(r.sim_stats, k) for r in records)) for k in keys
-    }
-    out["addition_order_tag"] = records[0].sim_stats.addition_order_tag
-    out["tile_shape"] = list(records[0].sim_stats.tile_shape)
+    """Sum integer counts over the per-prompt matmuls; keep descriptive fields from the first.
+
+    For the systolic simulator these are simulated cycles and resource counts; for the v0.4
+    accumulator models they are analytical operation counts (never cycles or measured time).
+    Per-matmul constants such as the alignment group size are kept, not summed.
+    """
+    first = _stats_dict(records[0].sim_stats)
+    all_stats = [_stats_dict(r.sim_stats) for r in records]
+    out: dict[str, Any] = {}
+    for k, v in first.items():
+        if isinstance(v, bool) or not isinstance(v, int) or k in _CONSTANT_STAT_KEYS:
+            out[k] = list(v) if isinstance(v, tuple) else v
+        else:
+            out[k] = int(sum(s[k] for s in all_stats))
     out["num_matmuls"] = len(records)
     return out
 
@@ -408,6 +417,7 @@ def _run_intervention(
 
     cat = np.concatenate
     activation = cat([r.activation for r in records])
+    emulated = isinstance(named.config, EmulatorConfig)
     budget = projection_error_budget(
         activation=activation,
         weight_t=iv.weight_t,
@@ -415,7 +425,10 @@ def _run_intervention(
         simulated_matmul=cat([r.simulated_matmul for r in records]),
         original_output=cat([r.original_output for r in records]),
         replacement_output=cat([r.replacement_output for r in records]),
-        input_dtype=named.config.input_dtype,
+        input_dtype=None if emulated else named.config.input_dtype,  # type: ignore[union-attr]
+        quantized_reference=(
+            cat([r.quantized_reference for r in records]) if emulated else None
+        ),
     )
     logits_cmp = compare_logits(
         cat([b.logits for b in baseline]), cat([o.logits for o in outs]), k=top_k
@@ -730,7 +743,9 @@ def build_manifest(
                 {
                     "label": c.label,
                     "description": c.description,
+                    "kind": type(c.config).__name__,
                     "config": asdict(c.config),
+                    "summary": config_summary(c.config),
                 }
                 for c in spec.configs
             ],

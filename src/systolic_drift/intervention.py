@@ -10,6 +10,10 @@ For a captured input ``x`` of shape ``[..., K]`` and a linear module with weight
 2. ``B = W.T`` as a contiguous host copy of shape ``(K, N)``, made once when the hook is created.
 3. ``C = SystolicArraySimulator(config).matmul(A, B)``. Operands are quantised once to
    ``config.input_dtype`` inside the simulator, every MAC is rounded in ``config.acc_dtype``.
+   With an :class:`~systolic_drift.emulator.EmulatorConfig` (v0.4), ``C = MatmulEmulator(config)
+   .matmul(A, B)`` instead: operands are quantised to the declared (block-scaled) formats
+   per call, so per-tensor and per-block scales come from this call's activation, and the FP64
+   product of the same quantised operands is recorded as ``quantized_reference``.
 4. ``C`` is cast to the module output dtype (one explicit rounding step when ``acc_dtype`` is
    wider than the output dtype), moved to the module device and reshaped to ``[..., N]``.
 5. The bias is added exactly once, afterwards, in the module output dtype on the module device.
@@ -35,6 +39,7 @@ import numpy as np
 import torch
 from torch import nn
 
+from systolic_drift.emulator import EmulatorConfig, MatmulEmulator
 from systolic_drift.simulator import (
     SimulationStats,
     SystolicArraySimulator,
@@ -72,8 +77,9 @@ class ProjectionCallRecord:
     original_output: np.ndarray
     replacement_output: np.ndarray
     simulated_matmul: np.ndarray | None
-    sim_stats: SimulationStats | None
+    sim_stats: SimulationStats | dict[str, Any] | None
     sim_wall_time_s: float | None
+    quantized_reference: np.ndarray | None = None
 
 
 def _to_host_matrix(t: torch.Tensor) -> np.ndarray:
@@ -98,7 +104,7 @@ class LinearIntervention:
         self,
         module: nn.Module,
         mode: InterventionMode | str,
-        config: SystolicConfig | None = None,
+        config: SystolicConfig | EmulatorConfig | None = None,
         module_name: str = "<module>",
     ) -> None:
         if type(module) is not nn.Linear:
@@ -113,20 +119,25 @@ class LinearIntervention:
         self.in_features = module.in_features
         self.out_features = module.out_features
 
-        self.simulator: SystolicArraySimulator | None = None
+        self.simulator: SystolicArraySimulator | MatmulEmulator | None = None
         self.config = config
         if self.mode is InterventionMode.INTERVENTION:
             if config is None:
-                raise ValueError("intervention mode requires a SystolicConfig")
-            if not config.quantize_inputs:
+                raise ValueError(
+                    "intervention mode requires a SystolicConfig or EmulatorConfig"
+                )
+            if isinstance(config, EmulatorConfig):
+                self.simulator = MatmulEmulator(config)
+            elif not config.quantize_inputs:
                 raise ValueError(
                     "SystolicConfig.quantize_inputs=False would ignore input_dtype; the model "
                     "experiment requires operands to be quantised to the declared input_dtype"
                 )
-            self.simulator = SystolicArraySimulator(config)
+            else:
+                self.simulator = SystolicArraySimulator(config)
         elif config is not None:
             raise ValueError(
-                "control mode does not use a SystolicConfig; pass config=None"
+                "control mode does not use an arithmetic config; pass config=None"
             )
 
         w = module.weight.detach()
@@ -233,6 +244,11 @@ class LinearIntervention:
         t0 = time.perf_counter()
         sim = self.simulator.matmul(activation, self.weight_t)
         sim_wall = time.perf_counter() - t0
+        quantized_ref = (
+            self.simulator.quantized_reference(activation, self.weight_t)
+            if isinstance(self.simulator, MatmulEmulator)
+            else None
+        )
 
         replacement = _restore(sim.output, output)
         if self.module.bias is not None:
@@ -249,6 +265,7 @@ class LinearIntervention:
                 simulated_matmul=sim.output,
                 sim_stats=sim.stats,
                 sim_wall_time_s=sim_wall,
+                quantized_reference=quantized_ref,
             )
         )
         return replacement

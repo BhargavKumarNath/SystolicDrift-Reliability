@@ -1,13 +1,23 @@
 """SystolicDrift: numerical reliability and diagnostics for LLM execution.
 
 The package root exports the NumPy-only Core (simulator, dtypes, tiling, tensor metrics), the
-model-level analysis metrics (v0.2) and the execution-context invariance analysis (v0.3). The
-torch-dependent runtime lives in explicit submodules: ``systolic_drift.intervention``,
-``systolic_drift.runtime``, ``systolic_drift.experiment`` and ``systolic_drift.reporting`` (v0.2);
+model-level analysis metrics (v0.2), the execution-context invariance analysis (v0.3) and the
+v0.4 arithmetic models: block-scaled formats (``formats``), paper-derived and mitigation
+accumulators (``accumulators``) and the format-plus-accumulator ``emulator``. The matmul-level
+study is ``systolic_drift.arithmetic_study``. The torch-dependent runtime lives in explicit
+submodules: ``systolic_drift.intervention``, ``systolic_drift.runtime``,
+``systolic_drift.experiment`` and ``systolic_drift.reporting`` (v0.2);
 ``systolic_drift.batching``, ``systolic_drift.tracing``, ``systolic_drift.batch_invariance`` and
-``systolic_drift.batch_reporting`` (v0.3).
+``systolic_drift.batch_reporting`` (v0.3); ``systolic_drift.config_sets`` (v0.4).
 """
 
+from systolic_drift.accumulators import (
+    AccumulatorResult,
+    HopperAccumulatorConfig,
+    SequentialAccumulatorConfig,
+    hopper_inspired_matmul,
+    sequential_matmul,
+)
 from systolic_drift.dtypes import (
     SUPPORTED_ACC_DTYPES,
     SUPPORTED_INPUT_DTYPES,
@@ -19,6 +29,17 @@ from systolic_drift.dtypes import (
     round_to_fp8_e4m3,
     round_to_fp8_e5m2,
     round_to_fp16,
+)
+from systolic_drift.emulator import (
+    EmulationResult,
+    EmulatorConfig,
+    FP64AccumulatorConfig,
+    MatmulEmulator,
+)
+from systolic_drift.formats import (
+    SUPPORTED_OPERAND_FORMATS,
+    QuantizedOperand,
+    quantize_operand,
 )
 from systolic_drift.invariance import (
     array_digest,
@@ -76,9 +97,18 @@ __all__ = [
     "SUPPORTED_ACC_DTYPES",
     "SUPPORTED_INPUT_DTYPES",
     "SUPPORTED_LOOP_ORDERS",
+    "SUPPORTED_OPERAND_FORMATS",
+    "AccumulatorResult",
     "DriftReport",
+    "EmulationResult",
+    "EmulatorConfig",
+    "FP64AccumulatorConfig",
+    "HopperAccumulatorConfig",
     "LayerWorkload",
     "LogitComparison",
+    "MatmulEmulator",
+    "QuantizedOperand",
+    "SequentialAccumulatorConfig",
     "SimulationResult",
     "SimulationStats",
     "SystolicArraySimulator",
@@ -99,6 +129,7 @@ __all__ = [
     "generate_tile_schedule",
     "get_acc_caster",
     "greedy_flips",
+    "hopper_inspired_matmul",
     "infer_tile_dims",
     "kl_divergence",
     "load_huggingface_workloads",
@@ -110,6 +141,7 @@ __all__ = [
     "pad_tile_2d",
     "projection_error_budget",
     "propagation_ratio",
+    "quantize_operand",
     "quantize_tensor",
     "relative_l2_error",
     "rmse",
@@ -118,6 +150,7 @@ __all__ = [
     "round_to_fp8_e5m2",
     "round_to_fp16",
     "run_to_run_check",
+    "sequential_matmul",
     "summarize_attribution",
     "top1_top2_margin",
     "top_k_overlap",

@@ -5,7 +5,14 @@ Example (CPU, FP32 reference, defaults from the v0.2 plan)::
     uv run python scripts/run_model_impact.py \
         --layers 0,15,29 --projections q_proj,v_proj,o_proj,down_proj
 
-Inference only. One projection is replaced per run. See docs/MODEL_IMPACT.md.
+v0.4 arithmetic models (Hopper-inspired accumulation, MXFP4/MXFP8/NVFP4, mitigations)::
+
+    uv run python scripts/run_model_impact.py --config-set v0.4 \
+        --projections q_proj,down_proj --max-interventions 108 \
+        --output-root results/arithmetic_impact
+
+Inference only. One projection is replaced per run. See docs/MODEL_IMPACT.md and
+docs/ARITHMETIC_MODELS.md.
 """
 
 import argparse
@@ -16,8 +23,8 @@ from pathlib import Path
 
 import torch
 
+from systolic_drift.config_sets import CONFIG_SETS
 from systolic_drift.experiment import (
-    DEFAULT_CONFIGS,
     ExperimentSpec,
     build_manifest,
     experiment_id,
@@ -35,7 +42,6 @@ from systolic_drift.runtime import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-CONFIGS_BY_LABEL = {c.label: c for c in DEFAULT_CONFIGS}
 
 
 def _int_list(text: str) -> tuple[int, ...]:
@@ -73,11 +79,17 @@ def parse_args() -> argparse.Namespace:
         help=f"comma-separated subset of {','.join(PROJECTION_PATHS)}",
     )
     p.add_argument(
+        "--config-set",
+        choices=tuple(CONFIG_SETS),
+        default="v0.2",
+        help="named configuration set (default v0.2; v0.4 is the union of the v0.4-* sets)",
+    )
+    p.add_argument(
         "--configs",
         type=_str_list,
-        default=tuple(CONFIGS_BY_LABEL),
-        help="comma-separated config labels:\n"
-        + "\n".join(f"  {c.label}: {c.description}" for c in DEFAULT_CONFIGS),
+        default=None,
+        help="comma-separated subset of the chosen set's labels (default: all). v0.4 labels:\n"
+        + "\n".join(f"  {c.label}" for c in CONFIG_SETS["v0.4"]),
     )
     p.add_argument("--top-k", type=int, default=5)
     p.add_argument("--control-atol", type=float, default=0.0)
@@ -102,10 +114,13 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    unknown = [c for c in args.configs if c not in CONFIGS_BY_LABEL]
+    by_label = {c.label: c for c in CONFIG_SETS[args.config_set]}
+    labels = args.configs if args.configs is not None else tuple(by_label)
+    unknown = [c for c in labels if c not in by_label]
     if unknown:
         print(
-            f"Unknown config labels {unknown}; known: {list(CONFIGS_BY_LABEL)}",
+            f"Unknown config labels {unknown} for set {args.config_set}; "
+            f"known: {list(by_label)}",
             file=sys.stderr,
         )
         return 2
@@ -113,11 +128,14 @@ def main() -> int:
     spec = ExperimentSpec(
         layers=args.layers,
         projections=args.projections,
-        configs=tuple(CONFIGS_BY_LABEL[c] for c in args.configs),
+        configs=tuple(by_label[c] for c in labels),
         top_k=args.top_k,
         control_atol=args.control_atol,
         max_interventions=args.max_interventions,
-        notes={"command": shlex.join(["python", *sys.argv])},
+        notes={
+            "command": shlex.join(["python", *sys.argv]),
+            "config_set": args.config_set,
+        },
     )
     spec.validate()  # fail before loading the model
 
