@@ -95,7 +95,7 @@ jobs:
           --key layer,input_dtype,array_size,dataflow,loop_order,acc_dtype --require-all
           --metric total_cycles=0 --metric weight_loads=0 --metric output_drains=0
           --metric num_tiles=0 --metric addition_order_tag=0 --metric non_finite_count=0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v01-ablation
@@ -166,7 +166,7 @@ jobs:
           --key intervention_id --where config_label=fp32in_fp64acc_ws
           --metric err_injected_perturbation_rel_l2=0:2e-6 --metric logit_kl_mean=0:1e-9
           --metric logit_greedy_flip_count=0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v02-model-impact-layer-${{ matrix.layer }}
@@ -256,7 +256,7 @@ jobs:
           --candidate "${{ steps.result.outputs.dir }}/comparisons.csv"
           --key comparison_id --require-all
           --metric bitwise_equal=0 --metric positions_differing=0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v03-batch-invariance
@@ -339,7 +339,7 @@ jobs:
             --candidate "${{ steps.result.outputs.dir }}/projection_metrics.csv" \
             --key intervention_id --where config_label=bf16_fp32acc_seq_rne \
             --metric err_accumulation_error_rel_l2=0:1e-6
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v04-arithmetic-impact-layer-${{ matrix.layer }}
@@ -385,7 +385,7 @@ jobs:
           --key row_id --require-all
           --metric operand_a_saturated_fraction=0 --metric num_macs=0 --metric promotions=0
           --metric promotions_per_mac=0 --metric adds_per_mac=0 --metric standard_format=0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v04-arithmetic-study
@@ -527,7 +527,7 @@ jobs:
           --metric max_flip_rate=0 --metric greedy_flip_rate=0 --metric holdout_satisfied=0
           --metric holdout_greedy_flip_rate=0:0.062
           --ratio kl_mean=1.2 --ratio holdout_kl_mean=6
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v05-mitigation-${{ matrix.family }}
@@ -574,7 +574,7 @@ jobs:
           diff /tmp/ref_tokens.json /tmp/cand_tokens.json
       - name: Compare conformance metrics with calibrated tolerances
         run: scripts/ci/check_conformance.sh "$V10_REFERENCE" "${{ steps.result.outputs.dir }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: v10-conformance
