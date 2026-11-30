@@ -68,6 +68,10 @@ Each cell is bitwise-equal comparisons out of total, against the request alone u
 | `prefill_chunk` | chunk 4 | 0/8 | 8.7e-5 | 0/8 | 3.8e-4 |
 | `prefill_chunk` | chunk 1 | 0/8 | 5.6e-4 | 0/8 | 3.7e-4 |
 
+![Bitwise invariance by dimension, CPU vs MPS](../../figures/v03_bitwise_invariance_by_dimension.png)
+
+![Size of batch-dependent logit differences](../../figures/v03_logit_deviation_by_dimension.png)
+
 ## First source operation
 
 Every non-equal comparison (61 on CPU, 64 on MPS) first differed in layer 0.
@@ -80,6 +84,8 @@ Every non-equal comparison (61 on CPU, 64 on MPS) first differed in layer 0.
 | `prefill_chunk` 1 | `q_proj` (8/8) | `input_layernorm` (8/8) |
 | `prefill_chunk` 4 | `attention_core` (6), `q_proj` (2) | `q_proj` (8/8) |
 | `prefill_chunk` 16 | `attention_core` (6/6) | `q_proj` (6/6) |
+
+![First operation whose output changes with the batch context](../../figures/v03_first_source_operation.png)
 
 ## Kernel probe
 

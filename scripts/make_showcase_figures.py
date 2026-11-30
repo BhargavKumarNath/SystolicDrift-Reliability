@@ -15,6 +15,7 @@ import argparse
 import csv
 import json
 import math
+import re
 import statistics
 from collections import defaultdict
 from pathlib import Path
@@ -116,7 +117,7 @@ def v02(out: Path, written: list[str]) -> None:
     ax.set_yscale("log")
     ax.set_xlabel("injected projection error (rel L2 vs original output)")
     ax.set_ylabel("mean KL(P_baseline || P_intervention) [nats]")
-    ax.set_title("v0.2: a local projection error and its model-level impact")
+    ax.set_title("a local projection error and its model-level impact")
     ax.legend(title="intervened layer", loc="upper left")
     _save(fig, out, "v02_injected_error_vs_kl.png", note, written)
 
@@ -136,7 +137,7 @@ def v02(out: Path, written: list[str]) -> None:
     for y, v in enumerate(vals):
         ax.text(v, y, f" {v:.2f}", va="center", fontsize=7, color=INK)
     ax.set_xlabel("propagation ratio = final-logit rel L2 / injected rel L2")
-    ax.set_title("v0.2: which projections amplify a BF16-accumulation error")
+    ax.set_title("which projections amplify a BF16-accumulation error")
     ax.grid(axis="y", visible=False)
     _save(fig, out, "v02_propagation_ratio.png", note, written)
 
@@ -167,9 +168,7 @@ def v02(out: Path, written: list[str]) -> None:
         "hidden state index (i = output of decoder layer i - 1; 30 = final norm)"
     )
     ax.set_ylabel("hidden-state rel L2 vs baseline")
-    ax.set_title(
-        "v0.2: one replaced projection, propagated through the residual stream"
-    )
+    ax.set_title("one replaced projection, propagated through the residual stream")
     ax.legend()
     _save(fig, out, "v02_residual_propagation.png", note, written)
 
@@ -202,9 +201,7 @@ def v03(out: Path, written: list[str]) -> None:
     ax.set_xticks(range(len(dims)), [d.replace("_", " ") for d in dims])
     ax.set_ylim(0, 112)
     ax.set_ylabel("comparisons bitwise equal to the request alone [%]")
-    ax.set_title(
-        "v0.3: which execution changes alter the logits depends on the backend"
-    )
+    ax.set_title("which execution changes alter the logits depends on the backend")
     ax.legend(title="backend")
     ax.grid(axis="x", visible=False)
     _save(fig, out, "v03_bitwise_invariance_by_dimension.png", note, written)
@@ -230,7 +227,7 @@ def v03(out: Path, written: list[str]) -> None:
     ax.set_yscale("log")
     ax.set_xticks(range(len(dims)), [d.replace("_", " ") for d in dims])
     ax.set_ylabel("max |logit difference| (non-equal comparisons only)")
-    ax.set_title("v0.3: size of batch-dependent logit differences (0 greedy flips)")
+    ax.set_title("size of batch-dependent logit differences (0 greedy flips)")
     ax.legend(title="backend")
     ax.grid(axis="x", visible=False)
     _save(fig, out, "v03_logit_deviation_by_dimension.png", note, written)
@@ -251,9 +248,7 @@ def v03(out: Path, written: list[str]) -> None:
         if not any(a["dimension"] == d for a in attr):
             ax.text(j, 0.6, "all bitwise\nequal", ha="center", fontsize=7, color=INK_2)
     ax.set_ylabel("attributed comparisons")
-    ax.set_title(
-        "v0.3: first operation whose output changes with the batch context (CPU)"
-    )
+    ax.set_title("first operation whose output changes with the batch context (CPU)")
     ax.legend(title="first source operation")
     ax.grid(axis="x", visible=False)
     _save(
@@ -294,7 +289,7 @@ def v04(out: Path, written: list[str]) -> None:
     ax.set_yscale("log")
     ax.set_xlabel("FP32 promotion interval N_C (products)")
     ax.set_ylabel("accumulation error (rel L2 vs FP64, same operands)")
-    ax.set_title("v0.4: Hopper-inspired 14-bit accumulation, paper-derived emulator")
+    ax.set_title("Hopper-inspired 14-bit accumulation, paper-derived emulator")
     ax.legend()
     _save(fig, out, "v04_hopper_promotion_interval.png", snote, written)
 
@@ -326,7 +321,7 @@ def v04(out: Path, written: list[str]) -> None:
         "block size along K (32 = OCP MX, 16 = NVFP4; others are research variants)"
     )
     ax.set_ylabel("activation error on non-outlier channels (rel L2)")
-    ax.set_title("v0.4: 100x outlier channels poison shared 4-bit blocks")
+    ax.set_title("100x outlier channels poison shared 4-bit blocks")
     ax.legend()
     _save(fig, out, "v04_block_size_vs_outliers.png", snote, written)
 
@@ -352,9 +347,7 @@ def v04(out: Path, written: list[str]) -> None:
     ax.set_yscale("log")
     ax.set_xlabel("BF16 partial-reduction chunk size (K = 1024)")
     ax.set_ylabel("accumulation error (rel L2)")
-    ax.set_title(
-        "v0.4: fixed-size partial reductions cut BF16 accumulation error 3x to 5x"
-    )
+    ax.set_title("fixed-size partial reductions cut BF16 accumulation error 3x to 5x")
     ax.legend()
     _save(fig, out, "v04_reduction_chunk_size.png", snote, written)
 
@@ -398,7 +391,7 @@ def v04(out: Path, written: list[str]) -> None:
     ax.set_xlim(min(med) / 2, max(med) * 30)
     ax.invert_yaxis()
     ax.set_xlabel("median injected projection error (rel L2, FP64 accumulation)")
-    ax.set_title("v0.4: operand-format error ladder at model level")
+    ax.set_title("operand-format error ladder at model level")
     ax.grid(axis="y", visible=False)
     _save(fig, out, "v04_format_error_ladder.png", inote, written)
 
@@ -436,7 +429,7 @@ def v04(out: Path, written: list[str]) -> None:
     ax.set_yscale("log")
     ax.set_xticks(range(len(targets)), [f"L{layer} {p}" for layer, p in targets])
     ax.set_ylabel("mean KL vs baseline [nats]")
-    ax.set_title("v0.4: BF16 accumulation mitigations, one projection replaced")
+    ax.set_title("BF16 accumulation mitigations, one projection replaced")
     ax.legend(ncol=2, fontsize=7)
     ax.grid(axis="x", visible=False)
     _save(fig, out, "v04_mitigations_model_level.png", inote, written)
@@ -556,7 +549,7 @@ def v05(out: Path, written: list[str], d: Path) -> None:
             ax.minorticks_off()
         ax.set_xlabel(f"{axis.replace('_', ' ')} (analytical)")
         ax.set_ylabel("mean KL vs baseline [nats], calibration prompts")
-        ax.set_title(f"v0.5: {titles.get(name, name)}")
+        ax.set_title(f"{titles.get(name, name)}")
         ax.legend(loc="lower left" if name == "bf16-accumulation" else "center right")
         _save(fig, out, f"v05_pareto_{name.replace('-', '_')}.png", note, written)
 
@@ -604,9 +597,7 @@ def v05(out: Path, written: list[str], d: Path) -> None:
         ax.set_xticks(list(xs), [lab for lab, _, _ in pairs], fontsize=7)
         ax.set_xlim(-0.6, len(pairs) - 0.4)
         ax.set_ylabel("mean KL vs baseline [nats]")
-        ax.set_title(
-            "v0.5: does the sensitivity ranking matter? (same number of upgrades)"
-        )
+        ax.set_title("does the sensitivity ranking matter? (same number of upgrades)")
         ax.legend()
         ax.grid(axis="x", visible=False)
         _save(fig, out, "v05_ranking_control.png", note, written)
@@ -633,7 +624,7 @@ def v05(out: Path, written: list[str], d: Path) -> None:
         ax.set_xlabel("decoder layer")
         ax.grid(False)
         ax.set_title(
-            "v0.5: single-projection sensitivity to BF16 accumulation (log10 mean KL)"
+            "single-projection sensitivity to BF16 accumulation (log10 mean KL)"
         )
         cb = fig.colorbar(im, ax=ax, pad=0.01)
         cb.ax.tick_params(labelsize=7)
@@ -679,7 +670,7 @@ def v05(out: Path, written: list[str], d: Path) -> None:
         ax.set_ylim(lo, hi)
         ax.set_xlabel("mean KL, calibration prompts")
         ax.set_ylabel("mean KL, held-out prompts")
-        ax.set_title("v0.5: do selected plans transfer to unseen prompts?")
+        ax.set_title("do selected plans transfer to unseen prompts?")
         ax.legend(loc="upper left")
         _save(fig, out, "v05_holdout_transfer.png", note, written)
 
@@ -708,9 +699,7 @@ def v05(out: Path, written: list[str], d: Path) -> None:
         ax.set_yscale("log")
         ax.set_xlabel("share of MACs in upgraded projections [%]")
         ax.set_ylabel("mean KL vs baseline [nats]")
-        ax.set_title(
-            "v0.5: accuracy vs share of the model upgraded (top-k by sensitivity)"
-        )
+        ax.set_title("accuracy vs share of the model upgraded (top-k by sensitivity)")
         ax.legend(fontsize=7)
         _save(fig, out, "v05_selective_upgrade_curve.png", note, written)
 
@@ -772,7 +761,7 @@ def v10(out: Path, written: list[str]) -> None:
     ax.set_xlabel(
         "per-token |logp_ref - logp_candidate| [nats] (bar: median, dot: max)"
     )
-    ax.set_title("v1.0: per-token log-prob mismatch vs CPU FP32 full forward")
+    ax.set_title("per-token log-prob mismatch vs CPU FP32 full forward")
     ax.legend(loc="upper center", bbox_to_anchor=(0.45, -0.13), fontsize=7)
     n_tok = len([t for t in tokens if t["candidate"] == order[0]])
     note = (
@@ -808,12 +797,12 @@ def v10(out: Path, written: list[str]) -> None:
     a1.set_title("Systolic engine (bitwise-identical output)")
     a1.legend(fontsize=7, loc="lower right")
     exps = repro["experiments"]
-    names = [e["experiment"] for e in exps]
+    names = [re.sub(r"^v\d\.\d+ ", "", e["experiment"]) for e in exps]
     ye = range(len(names))
     a2.barh([i + 0.2 for i in ye], [e["wall_time_s_v0x"] for e in exps], height=0.4,
-            color=SERIES[1], label="v0.x (committed manifest)")  # fmt: skip
+            color=SERIES[1], label="original run (committed manifest)")  # fmt: skip
     a2.barh([i - 0.2 for i in ye], [e["wall_time_s_v1_0"] for e in exps], height=0.4,
-            color=SERIES[0], label="v1.0 re-run")  # fmt: skip
+            color=SERIES[0], label="optimised re-run")  # fmt: skip
     for i, e in enumerate(exps):
         tag = "identical" if e["identical"] else "DIFFERENT"
         a2.text(e["wall_time_s_v0x"], i + 0.2,

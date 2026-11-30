@@ -113,6 +113,12 @@ An evaluation that prepends BOS, or excludes position 0, could reach different c
 - 0.42 for layer-0 `q_proj` BF16/BF16 WS;
 - 9.5 rising to 55 for layer-0 `down_proj`.
 
+![Injected projection error vs mean KL](../../figures/v02_injected_error_vs_kl.png)
+
+![Logit/projection propagation ratio by target](../../figures/v02_propagation_ratio.png)
+
+![Residual-stream propagation of one replaced projection](../../figures/v02_residual_propagation.png)
+
 ## Cost
 
 These are layer-15 shapes over the four per-prompt matmuls. Other layers have identical shapes. Simulated cycles come from the idealised array model. Emulator time is the original cycle-stepped Python simulator on the M1. The two are unrelated.

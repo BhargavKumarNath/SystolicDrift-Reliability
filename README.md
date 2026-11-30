@@ -10,17 +10,31 @@
 [![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
 [![Numerical regression](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml)
 
-SystolicDrift measures how low-precision arithmetic choices change what an LLM computes:
-- operand format (BF16, FP8, MXFP4, NVFP4);
-- accumulator width and reduction order;
-- batch shape;
-- execution path.
+**Bit-exact emulation of low-precision LLM arithmetic, measured end to end on a real model.**
 
-It emulates each choice bit-exactly in NumPy, splices the result into a real Hugging Face model through PyTorch forward hooks, and reports the effect on logits, greedy predictions and per-token log-probabilities.
+SystolicDrift emulates operand formats (BF16, FP8, MXFP4, NVFP4), accumulators and systolic-array dataflows in NumPy, splices the results into a Hugging Face model through PyTorch forward hooks, and measures the effect on logits, greedy predictions and RL importance ratios. Every measurement is gated on bitwise determinism and a bitwise control run, and every committed result is re-checked nightly in CI. Built with Python, NumPy, PyTorch (CPU and MPS), Transformers, uv and GitHub Actions.
 
-Every measurement is gated on bitwise determinism and a bitwise control run. Every canonical result is committed and re-checked nightly in CI.
+| **36%** | **2.5%** | **100% vs 0%** | **up to 86x** |
+| :---: | :---: | :---: | :---: |
+| of FP32 accumulator cost stays within a KL <= 1e-2 budget, by keeping FP32 on just 2 of 210 projections | of tokens a BF16 model pushes outside the PPO clip range against an FP32 trainer, from numerics alone | of batched requests bitwise equal to running alone, CPU vs MPS (same model, same machine) | faster systolic engine, bitwise identical to the cycle-accurate reference |
 
-**Stack:** Python 3.10 to 3.13, NumPy, PyTorch (CPU and Apple MPS), Hugging Face Transformers, uv, GitHub Actions.
+<table>
+<tr>
+<td width="50%"><img src="figures/v10_conformance_logprob_mismatch.png" alt="Per-token log-prob mismatch by execution path"><br><b>RL conformance.</b> FP32 path changes (KV-cache decode, chunked prefill, MPS) stay below 1e-4 nats. A BF16 model is about 7,000x worse and crosses the PPO clip line. <a href="docs/findings/logprob-conformance.md">Findings</a></td>
+<td width="50%"><img src="figures/v05_pareto_bf16_accumulation.png" alt="Pareto frontier for BF16-operand accumulation plans"><br><b>Selective precision.</b> Cost vs accuracy for BF16-operand plans over all 210 projections. The selected plan held on unseen prompts. <a href="docs/findings/selective-precision.md">Findings</a></td>
+</tr>
+<tr>
+<td width="50%"><img src="figures/v03_bitwise_invariance_by_dimension.png" alt="Bitwise invariance by dimension, CPU vs MPS"><br><b>Batch invariance.</b> Batch size changes nothing on CPU and everything on MPS. Padding and chunked prefill change logits on both. <a href="docs/findings/batch-invariance.md">Findings</a></td>
+<td width="50%"><img src="figures/v04_format_error_ladder.png" alt="Operand-format error ladder"><br><b>Formats.</b> Model-level error from BF16 to MXFP4 spans 130x. 4-bit formats cause 11 greedy flips in 480 positions. <a href="docs/findings/arithmetic-formats.md">Findings</a></td>
+</tr>
+<tr>
+<td width="50%"><img src="figures/v02_injected_error_vs_kl.png" alt="Injected projection error vs model-level KL"><br><b>Projection impact.</b> The emulation hook adds no error of its own (bottom-left cluster, at FP32 backend noise). Local error does not predict model impact: layer-29 <code>down_proj</code> reaches 21x to 14,000x the KL of other targets with a smaller injected error. <a href="docs/findings/projection-impact.md">Findings</a></td>
+<td width="50%"><img src="figures/v04_hopper_promotion_interval.png" alt="Hopper-inspired accumulation error vs FP32 promotion interval"><br><b>FP8 accumulation.</b> With FP32 promotion every <code>N_C</code> products, error depends on <code>N_C</code> and not on K. Without it, error grows with K, to about 30x the <code>N_C = 128</code> level at K = 4096. <a href="docs/findings/arithmetic-formats.md">Findings</a></td>
+</tr>
+<tr>
+<td colspan="2"><img src="figures/v05_sensitivity_heatmap.png" alt="Single-projection sensitivity to BF16 accumulation across all 210 projections"><br><b>Where the model is fragile.</b> Each of the 210 projections replaced alone. Sensitivity sits in the MLP: <code>down_proj</code> carries 56% to 71% of the summed KL and attention projections 2.6% to 6.7%, and ten projections carry 84% to 92%. That concentration is why FP32 on 2 projections meets the loose budget. <a href="docs/findings/selective-precision.md">Findings</a></td>
+</tr>
+</table>
 
 ## Results
 
@@ -44,35 +58,47 @@ All results are on SmolLM2-135M, on a MacBook Air M1 with 8 GB. The arithmetic i
 | Tests | 507 offline tests, plus 3 on the real model. CI covers Python 3.10 to 3.13 on Ubuntu, and macOS arm64 |
 | Regression CI | 13 shards re-run every committed experiment nightly, and gate it against the canonical result with calibrated tolerances |
 
-![Pareto frontier for BF16-operand accumulation strategies](figures/v05_pareto_bf16_accumulation.png)
-
 ## Architecture
 
-```text
-  prompts.jsonl            HF checkpoint (Llama family, pinned revision)
-       │                          │
-       ▼                          ▼
-  tokenize ──► token ids ──► PyTorch model (cpu | mps; fp32 | bf16 | fp16)
-                                  │
-                 forward hooks on nn.Linear (q/k/v/o/gate/up/down)
-                                  │  x ──► host fp32
-                                  ▼
-            ┌───────────────── Core (NumPy only) ─────────────────┐
-            │ SystolicArraySimulator  cycle-stepped | vectorized   │
-            │ MatmulEmulator = quantize_operand + accumulator      │
-            │   formats: BF16, FP8, MXFP4/8, NVFP4                 │
-            │   accumulators: RNE, Kahan, SR, chunked, Hopper, FP64│
-            │ cost.matmul_cost (exact analytical counts)           │
-            └──────────────────────────┬───────────────────────────┘
-                                       │ cast, add bias once, restore on device
-                                       ▼
-            logits, hidden states ──► metrics (KL, flips, log-prob deltas,
-                                      bitwise digests, Pareto frontiers)
-                                       │
-                                       ▼
-            experiment_<ts>_<hash>/  manifest.json · summary.json · *.csv · report.md
-                                       │
-                       systolic-drift reproduce / diff  ◄── CI gates
+```mermaid
+flowchart TB
+    subgraph runtime["① Runtime · PyTorch on CPU or MPS"]
+        direction LR
+        inputs["HF checkpoint<br/>+ prompt sets"] --> variants["Execution variants<br/>batch · padding · prefill<br/>KV decode · dtype"] --> model["Llama forward<br/>30 layers · 210 projections"] --> hook["nn.Linear hook<br/>swap in emulated output"]
+    end
+
+    subgraph core["② Core · NumPy only, bit-exact"]
+        direction LR
+        formats["Operand formats<br/>BF16 · FP8 · MXFP4/8 · NVFP4"] --> acc["Accumulators<br/>RNE · chunked · Kahan<br/>SR · Hopper-inspired"] ---|"or"| sim["Systolic simulator<br/>WS / OS · vectorised<br/>+ cycle reference"] -.-> cost["Analytical cost<br/>adder bits · state bits<br/>cycles"]
+    end
+
+    subgraph analysis["③ Analysis · NumPy only"]
+        direction LR
+        gates["Validity gates<br/>determinism ·<br/>bitwise control"] --> metrics["Metrics<br/>KL · greedy flips<br/>log-prob ratios"] --> pareto["Pareto frontier<br/>vs declared<br/>error budgets"]
+    end
+
+    subgraph outputs["④ Outputs"]
+        direction LR
+        results["Result directory<br/>manifest · CSVs · report"] --> ci["Nightly CI · 13 shards<br/>reproduce, then gate"]
+    end
+
+    runtime <-->|"x, W as FP32  ⇄  emulated y"| core
+    core -->|"cost per plan"| analysis
+    runtime -->|"logits, hidden states"| analysis
+    analysis --> outputs
+
+    classDef rt fill:#fde8dc,stroke:#e8683a,color:#3a1608
+    classDef np fill:#dceafb,stroke:#2b78d6,color:#0b2540
+    classDef an fill:#daf3ea,stroke:#1aa37a,color:#08301f
+    classDef io fill:#eeeeee,stroke:#777777,color:#111111
+    class inputs,variants,model,hook rt
+    class formats,acc,sim,cost np
+    class gates,metrics,pareto an
+    class results,ci io
+    style runtime fill:transparent,stroke:#e8683a
+    style core fill:transparent,stroke:#2b78d6
+    style analysis fill:transparent,stroke:#1aa37a
+    style outputs fill:transparent,stroke:#777777
 ```
 
 | Design choice | Trade-off |

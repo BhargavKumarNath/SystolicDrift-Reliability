@@ -67,6 +67,8 @@ The unstated details, at K = 4096 (relative L2 / max-norm relative):
 
 Floor truncation is biased, so its error accumulates systematically. The paper does not define its "maximum relative error" metric, so only the order of magnitude is comparable.
 
+![Hopper-inspired accumulation error vs promotion interval](../../figures/v04_hopper_promotion_interval.png)
+
 ### Block scaling and outliers
 
 K = 1024 with FP64 accumulation, so all of this error is quantisation. Outlier channels 5, 300, 301 and 777 are scaled.
@@ -92,6 +94,8 @@ MXFP4 and NVFP4 share the E2M1 element and differ only in the scale. At 1x, NVFP
 
 Its clamp share is also smaller (3.4% vs 4.5% at 16). Block sizes other than 32 (MX) and 16 (NVFP4) are research variants.
 
+![4-bit block error vs block size with outlier channels](../../figures/v04_block_size_vs_outliers.png)
+
 ### Reduction structure
 
 K = 1024, BF16 accumulation of the same quantised operands, 1x outliers.
@@ -105,6 +109,8 @@ K = 1024, BF16 accumulation of the same quantised operands, 1x outliers.
 - **Chunk size:** the best chunk is near `sqrt(K) = 32`. Nothing stands out at the 32-element MX block boundary beyond that trend.
 - **FP32 on MXFP4:** measured exactly 0, because every partial sum fit FP32's significand. That is true of this workload, not guaranteed in general.
 - **Stochastic rounding:** worse than RNE for every format and seed. It is unbiased but has higher variance, so it mainly helps where RNE stagnates, and that was not the dominant effect here.
+
+![BF16 accumulation error vs partial-reduction chunk size](../../figures/v04_reduction_chunk_size.png)
 
 ## Model level
 
@@ -141,6 +147,10 @@ Medians over the six targets:
 - **Hopper-inspired accumulation.** `N_C = inf` moves layer-29 `down_proj` logit rel L2 from 4.20e-2 to 4.36e-2, with flips unchanged. At K = 576 and 1536, quantisation dominates.
 - **Engine cross-check.** `bf16_bf16acc_seq_rne` (sequential accumulator) reproduces every metric of the systolic `bf16in_bf16acc_os_seq` exactly at all six shared targets.
 - **Separation check.** Every FP64-accumulation configuration has accumulation error exactly 0, and injected error equal to quantisation error.
+
+![Operand-format error ladder at model level](../../figures/v04_format_error_ladder.png)
+
+![BF16 accumulation mitigations at model level](../../figures/v04_mitigations_model_level.png)
 
 ![Hopper-inspired accumulation error vs promotion interval](../../results/arithmetic_study/experiment_20261129T002720Z_202f47d1/figures/hopper_accumulation_vs_nc.png)
 

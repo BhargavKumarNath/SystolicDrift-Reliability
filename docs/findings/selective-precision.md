@@ -61,6 +61,10 @@ Budgets declared before the run: `loose` KL <= 1e-2 and flips <= 5%; `moderate` 
 
     It is not monotone at small k: FP32 on the top 2 BF16-sequential projections gave 0.217, worse than the top 1 (0.127).
 
+![Single-projection sensitivity heatmap](../../figures/v05_sensitivity_heatmap.png)
+
+![Accuracy vs share of the model upgraded](../../figures/v05_selective_upgrade_curve.png)
+
 ## BF16 operands
 
 | Plan (calibration) | Adder bits/MAC | State bits/output | KL | Flips | Held-out KL | Held-out flips |
@@ -97,6 +101,8 @@ The tool reports both axes and cannot choose between them. "chunk-16 + FP32 top 
 
 KL is not monotone in N_C, and held-out reorders the plans: accumulation differences sit below the operand noise.
 
+![FP8 promotion-interval Pareto frontier](../../figures/v05_pareto_fp8_promotion.png)
+
 ## Weight-only formats
 
 | Plan | Weight bits/param | KL | Flips | Held-out KL | Held-out flips |
@@ -110,6 +116,8 @@ KL is not monotone in N_C, and held-out reorders the plans: accumulation differe
 | BF16 (**loose**, **moderate**) | 16.00 | 4.00e-4 | 0/80 | 2.25e-4 | 1/81 |
 
 These are round-to-nearest quantisers with no calibration, GPTQ/AWQ correction or outlier handling, on a 135M model. They say nothing about larger models or quantisation-aware methods. As a consistency check, `a16_wbf16_fp64acc` reproduces `bf16_fp64acc` from the BF16 family exactly (KL 4.002e-4).
+
+![Weight-format Pareto frontier](../../figures/v05_pareto_weight_format.png)
 
 ## Selections and held-out outcome
 
