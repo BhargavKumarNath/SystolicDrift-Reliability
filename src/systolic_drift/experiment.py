@@ -625,7 +625,19 @@ def git_state() -> dict[str, Any]:
 
     commit = git("rev-parse", "HEAD")
     status = git("status", "--porcelain")
-    return {"commit": commit, "dirty": None if status is None else bool(status)}
+    if status is None:
+        return {"commit": commit, "dirty": None, "dirty_paths": None}
+    # Paths with uncommitted changes, so a dirty manifest says what differed from `commit`.
+    # Result directories are outputs rather than code, so they are not listed.
+    # The helper strips the output, so the first line may have lost its leading space;
+    # split on whitespace instead of slicing a fixed column.
+    paths = sorted(
+        line.split(maxsplit=1)[1].split(" -> ")[-1].strip('"')
+        for line in status.splitlines()
+        if len(line.split(maxsplit=1)) == 2
+    )
+    paths = [p for p in paths if not p.startswith("results/")]
+    return {"commit": commit, "dirty": bool(status), "dirty_paths": paths[:50]}
 
 
 def environment_metadata(device: str, deterministic_algorithms: bool) -> dict[str, Any]:

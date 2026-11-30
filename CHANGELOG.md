@@ -5,6 +5,8 @@ Each release adds one capability, and its canonical result is committed under `r
 ## Unreleased
 
 - Docs restructured into reference, methods and findings (`docs/README.md`). `docs/` is now tracked.
+- Added `docs/implementation-status.md` (per-version status, v1.0 acceptance criteria, known limitations).
+- Manifests now record `git.dirty_paths` beside `git.commit` and `git.dirty`. Provenance of the committed canonical results is tabulated in `docs/results-format.md`.
 
 ## 1.0.0 (2026-11-29)
 

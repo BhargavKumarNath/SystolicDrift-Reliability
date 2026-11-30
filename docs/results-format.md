@@ -80,4 +80,21 @@ CI uses `scripts/ci/compare_results.py` instead, because it needs per-column tol
 | `results/benchmarks/v1_0_reproduction.json` | Zero-tolerance re-runs of every canonical result, with wall times |
 | `results/ci_reference/macos-15-arm64/batch_invariance/` | Batch-invariance reference for the GitHub runner (see its `PROVENANCE.md`) |
 
-The model-experiment canonical manifests record `git.dirty = true`: they were produced before the commit that added them. The arithmetic study manifest records no git state.
+## Provenance of the canonical results
+
+Each manifest records `git.commit` and `git.dirty` at run time. Every canonical result was produced while the code that made it was still uncommitted, so `git.dirty` is `true` and `git.commit` is the parent of the commit that added the result. The manifests are left as written, because editing them would falsify the record. The table maps each result to the commit that introduced it.
+
+| Result | Recorded `git.commit` | Recorded `dirty` | Commit that added it |
+| --- | --- | --- | --- |
+| `model_impact/experiment_20261128T150446Z_cd7dfd45` | `bcd5b7e` | true | `a0a2152` |
+| `batch_invariance/experiment_20261128T234128Z_0e3dd5d7` | `a0a2152` | true | `89a26ff` |
+| `batch_invariance/experiment_20261128T234653Z_8c001952` | `a0a2152` | true | `89a26ff` |
+| `arithmetic_impact/experiment_20261129T004835Z_27af3df5` | `89a26ff` | true | `1bd83e3` |
+| `arithmetic_study/experiment_20261129T002720Z_202f47d1` | none recorded | not recorded | `1bd83e3` |
+| `mitigation/experiment_20261129T081501Z_cbab3aae` | `1bd83e3` | true | `371e011` |
+| `mitigation_mps/experiment_20261129T094344Z_d759bd13` | `1bd83e3` | true | `371e011` |
+| `conformance/experiment_20261129T111645Z_fe110df5` | `371e011` | true | `da74aa7` |
+
+The reproducibility claim does not rest on the commit field. The v1.0 reproduction (`results/benchmarks/v1_0_reproduction.json`) re-ran every canonical experiment from its manifest on the v1.0 code and matched the committed result at zero tolerance (`rtol = atol = 0`).
+
+New manifests also record `git.dirty_paths`, the uncommitted files outside `results/` (at most 50), so a dirty run says what differed from `git.commit`. `dirty_paths` is `null` when git is unavailable. The canonical manifests predate this field. Commit before a canonical run to get `dirty = false`.
