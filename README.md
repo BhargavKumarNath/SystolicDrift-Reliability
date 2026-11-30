@@ -1,4 +1,4 @@
-# SystolicDrift
+# SystolicDrift Reliability
 
 [![Python 3.10+](figures/badges/python.svg)](https://www.python.org/)
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
@@ -10,9 +10,11 @@
 [![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
 [![Numerical regression](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml)
 
-**Bit-exact emulation of low-precision LLM arithmetic, measured end to end on a real model.**
+**Measure how low-precision arithmetic changes what your LLM computes, and find the cheapest precision that stays within an error budget.**
 
-SystolicDrift emulates operand formats (BF16, FP8, MXFP4, NVFP4), accumulators and systolic-array dataflows in NumPy, splices the results into a Hugging Face model through PyTorch forward hooks, and measures the effect on logits, greedy predictions and RL importance ratios. Every measurement is gated on bitwise determinism and a bitwise control run, and every committed result is re-checked nightly in CI. Built with Python, NumPy, PyTorch (CPU and MPS), Transformers, uv and GitHub Actions.
+> **From simulator to tool.** This project extends [SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift), my cycle-accurate systolic-array simulator. SystolicDrift measured drift on isolated matmuls. SystolicDrift Reliability runs against a real Hugging Face model and ships as a `systolic-drift` CLI and Python API you can point at your own Llama-family checkpoint: audit log-prob mismatch between inference paths, test batch invariance, compare number formats, and search for a mixed-precision plan within a declared budget. Every run writes a reproducible result directory that `reproduce --diff` can re-check.
+
+Under the hood it emulates operand formats (BF16, FP8, MXFP4, NVFP4), accumulators and systolic-array dataflows in NumPy, splices the results into a Hugging Face model through PyTorch forward hooks, and measures the effect on logits, greedy predictions and RL importance ratios. Every measurement is gated on bitwise determinism and a bitwise control run, and every committed result is re-checked nightly in CI. Built with Python, NumPy, PyTorch (CPU and MPS), Transformers, uv and GitHub Actions.
 
 | **36%** | **2.5%** | **100% vs 0%** | **up to 86x** |
 | :---: | :---: | :---: | :---: |
@@ -190,4 +192,4 @@ docs/                      Reference, methods and findings
 - **One model, one machine.** All results are on SmolLM2-135M, CPU and MPS, teacher-forced. A no-flip result is a negative result for that workload, not a safety claim.
 - **No CUDA.** Linux installs CPU-only PyTorch wheels.
 
-This repository extends [SystolicDrift v0.1.0](https://github.com/BhargavKumarNath/SystolicDrift), the original cycle-stepped simulator, to full-model propagation, batch invariance, block-scaled formats, mitigation and conformance. MIT licensed.
+MIT licensed. The original simulator lives on at [SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift), and its 144-run ablation is reproduced here at zero tolerance.
