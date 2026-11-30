@@ -8,7 +8,7 @@ v0.2 smoke prompts, held-out validation on the v0.3 prompts not in the calibrati
     systolic-drift mitigate --families bf16-accumulation --layers 0,29
 
 Inference only. Every projection in the scope is replaced at once in each plan. Costs are
-analytical counts, not cycles or measured time. See docs/MITIGATION.md.
+analytical counts, not cycles or measured time. See docs/methods/selective-precision.md.
 """
 
 import argparse

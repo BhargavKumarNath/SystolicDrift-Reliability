@@ -68,7 +68,8 @@ class ErrorBudget:
         return kl <= self.max_kl_mean and flips <= self.max_flip_rate
 
 
-# Declared before the v0.5 canonical run (docs/MITIGATION.md section 4); not tuned afterwards.
+# Declared before the v0.5 canonical run (docs/methods/selective-precision.md, error budgets);
+# not tuned afterwards.
 DEFAULT_BUDGETS: tuple[ErrorBudget, ...] = (
     ErrorBudget("loose", max_kl_mean=1e-2, max_flip_rate=0.05),
     ErrorBudget("moderate", max_kl_mean=1e-3, max_flip_rate=0.025),

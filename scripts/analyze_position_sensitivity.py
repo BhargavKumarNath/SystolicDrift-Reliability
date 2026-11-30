@@ -1,6 +1,6 @@
 """Post-hoc analysis of a v0.2 result directory: position and depth structure of the deviations.
 
-Reproduces the supporting numbers used in docs/REPORT_V0_2.md:
+Reproduces the supporting numbers used in docs/findings/projection-impact.md:
 
 1. Position split (from saved artifacts only): per intervention, mean KL at position 0 versus
    positions >= 1, and the positions of all greedy flips.

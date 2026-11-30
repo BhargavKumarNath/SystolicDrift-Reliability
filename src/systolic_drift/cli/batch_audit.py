@@ -6,7 +6,7 @@ Examples (FP32)::
     systolic-drift batch-audit --device mps --batch-sizes 1,2,4,8
 
 Inference only, teacher-forced. Each request is compared with itself executed alone, after a
-run-to-run determinism gate. Dimensions, controls and terminology: docs/BATCH_INVARIANCE.md.
+run-to-run determinism gate. Dimensions, controls and terminology: docs/methods/batch-invariance.md.
 """
 
 import argparse

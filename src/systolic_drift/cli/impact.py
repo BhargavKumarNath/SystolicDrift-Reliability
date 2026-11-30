@@ -7,7 +7,8 @@ Examples (CPU, FP32 reference)::
         --max-interventions 108
 
 Inference only. One projection is replaced per run; baseline, control and intervention
-executions share prompts and model. Methodology: docs/MODEL_IMPACT.md, docs/ARITHMETIC_MODELS.md.
+executions share prompts and model. Methodology: docs/methods/projection-impact.md,
+docs/methods/arithmetic-formats.md.
 """
 
 import argparse

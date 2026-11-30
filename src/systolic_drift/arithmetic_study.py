@@ -426,7 +426,7 @@ def render_study_report(rows: list[dict[str, Any]], manifest: dict[str, Any]) ->
         (
             "- The Hopper-inspired model follows one published description; group alignment details, "
             "accumulator participation in alignment and truncation direction are assumptions "
-            "(see docs/ARITHMETIC_MODELS.md)."
+            "(see docs/methods/arithmetic-formats.md)."
         ),
         "- Non-standard block sizes are labelled and are not MX or NVFP4.",
         "- No simulated cycles or measured runtime are reported; promotion counts are analytical.",

@@ -18,7 +18,7 @@ Examples::
         --candidate bf16acc:emulate=bf16_bf16acc_chunk16_rne
 
 Inference only. Measures numerical execution mismatch, not stale-policy effects.
-Methodology: docs/CONFORMANCE.md.
+Methodology: docs/methods/logprob-conformance.md.
 """
 
 import argparse

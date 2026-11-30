@@ -4,7 +4,7 @@
     systolic-drift study --output-root out/study --no-figures
 
 Writes ``<output-root>/experiment_<id>/`` with manifest.json, study.csv, summary.json, report.md
-and figures. See docs/ARITHMETIC_MODELS.md.
+and figures. See docs/methods/arithmetic-formats.md.
 """
 
 import argparse

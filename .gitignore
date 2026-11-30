@@ -31,6 +31,5 @@ htmlcov/
 *.swp
 *.swo
 
-# Local-only planning and write-ups
-docs/
-SYSTOLICDRIFT_UPGRADE_PLAN.md
+# Local-only planning, status notes and archived write-ups
+notes/
