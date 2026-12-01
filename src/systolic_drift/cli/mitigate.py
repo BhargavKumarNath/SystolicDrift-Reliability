@@ -28,6 +28,7 @@ from systolic_drift.cli._common import (
     tokenizer_info,
     torch_determinism,
 )
+from systolic_drift.errors import UsageError, user_input
 
 NAME = "mitigate"
 SUMMARY = "find the cheapest evaluated execution plan within an error budget (v0.5)"
@@ -111,15 +112,12 @@ def run(
             file=sys.stderr,
         )
         return 2, None
-    try:
+    with user_input():
         budgets = (
             tuple(parse_budget(b) for b in args.budget)
             if args.budget
             else DEFAULT_BUDGETS
         )
-    except ValueError as exc:
-        print(str(exc), file=sys.stderr)
-        return 2, None
     spec = MitigationSpec(
         families=tuple(FAMILIES_BY_NAME[f] for f in args.families),
         budgets=budgets,
@@ -128,7 +126,8 @@ def run(
         max_plans=args.max_plans,
         notes=invocation(NAME, argv),
     )
-    spec.validate()  # fail before loading the model
+    with user_input():
+        spec.validate()  # fail before loading the model
 
     deterministic = not args.no_deterministic_algorithms
     with torch_determinism(args.seed, deterministic):
@@ -136,22 +135,23 @@ def run(
             args.model_id, args.revision, args.dtype, args.device
         )
         total_units = len(decoder_units(model))
-        scope = decoder_units(model, args.layers, args.projections)
-        spec.validate(len(scope))
-        cal = tokenize_prompts(
-            tokenizer,
-            load_prompts_jsonl(args.prompts),
-            args.max_seq_len,
-            args.store_prompt_text,
-        )
-        hold = []
-        if not args.no_holdout:
-            hold = tokenize_prompts(
+        with user_input():
+            scope = decoder_units(model, args.layers, args.projections)
+            spec.validate(len(scope))
+            cal = tokenize_prompts(
                 tokenizer,
-                load_prompts_jsonl(args.holdout_prompts),
+                load_prompts_jsonl(args.prompts),
                 args.max_seq_len,
                 args.store_prompt_text,
             )
+            hold = []
+            if not args.no_holdout:
+                hold = tokenize_prompts(
+                    tokenizer,
+                    load_prompts_jsonl(args.holdout_prompts),
+                    args.max_seq_len,
+                    args.store_prompt_text,
+                )
         kept, dropped = split_holdout(cal, hold)
         print(
             f"scope {len(scope)}/{total_units} projections; calibration "
@@ -207,4 +207,8 @@ def main(
     )
     add_arguments(p, output_root)
     args = p.parse_args(argv)
-    return run(args, argv)[0]
+    try:  # scripts/run_mitigation.py enters here, not through systolic_drift.cli.main
+        return run(args, argv)[0]
+    except UsageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2

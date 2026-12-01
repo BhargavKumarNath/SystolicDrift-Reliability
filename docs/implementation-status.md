@@ -41,11 +41,11 @@ Canonical result directories and their git provenance are listed in [results-for
 
 ## Verification
 
-Last full local run on 2026-11-30 (M1, 8 GB, Python 3.12):
+Last full local run on 2026-12-01 (M1, 8 GB, Python 3.12):
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
-uv run pytest        # 510 passed, 3 skipped
+uv run pytest        # 542 passed, 3 skipped
 ```
 
 On GitHub, `CI` passes on the head commit. The 13-shard `Numerical regression` workflow passed on `c3c4a1b` (run 46273445832), the commit that introduced the capability-named workflows. See [ci.md](ci.md) for the shards, gate scripts and tolerances.

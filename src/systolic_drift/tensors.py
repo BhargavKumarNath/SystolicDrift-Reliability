@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 import numpy as np
 
+from systolic_drift.errors import ModelLoadError
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL_ID = "HuggingFaceTB/SmolLM2-135M"
@@ -179,7 +181,10 @@ def load_huggingface_workloads(
     torch.manual_seed(seed)
     text = DEFAULT_PROMPT if prompt is None else prompt
 
-    model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32)
+    try:
+        model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32)
+    except (OSError, ValueError) as exc:
+        raise ModelLoadError(model_id) from exc
     model.eval()
 
     try:

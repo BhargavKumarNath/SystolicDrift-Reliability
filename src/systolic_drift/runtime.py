@@ -26,6 +26,8 @@ import numpy as np
 import torch
 from torch import nn
 
+from systolic_drift.errors import ModelLoadError, UsageError
+
 SUPPORTED_MODEL_TYPES = ("llama",)
 
 PROJECTION_PATHS: dict[str, str] = {
@@ -157,11 +159,11 @@ def hidden_state_label(index: int, num_layers: int) -> str:
 def resolve_device(device: str) -> torch.device:
     """Validate a device string; MPS must be available, CUDA is never assumed."""
     if device not in SUPPORTED_DEVICES:
-        raise ValueError(
+        raise UsageError(
             f"Unsupported device '{device}'; supported: {SUPPORTED_DEVICES}"
         )
     if device == "mps" and not torch.backends.mps.is_available():
-        raise ValueError(
+        raise UsageError(
             "device='mps' requested but torch.backends.mps.is_available() is False"
         )
     return torch.device(device)
@@ -192,7 +194,10 @@ def load_tokenizer(model_id: str, revision: str | None) -> Any:
     """Load the tokenizer that belongs to a model identifier or local checkpoint."""
     from transformers import AutoTokenizer
 
-    return AutoTokenizer.from_pretrained(model_id, revision=revision)
+    try:
+        return AutoTokenizer.from_pretrained(model_id, revision=revision)
+    except (OSError, ValueError) as exc:
+        raise ModelLoadError(model_id) from exc
 
 
 def tokenizer_metadata(tokenizer: Any) -> dict[str, Any]:
@@ -216,13 +221,16 @@ def load_hf_model(
     from transformers import AutoModelForCausalLM
 
     if dtype not in SUPPORTED_MODEL_DTYPES:
-        raise ValueError(
+        raise UsageError(
             f"Unsupported model dtype '{dtype}'; supported: {tuple(SUPPORTED_MODEL_DTYPES)}"
         )
     dev = resolve_device(device)
-    model = AutoModelForCausalLM.from_pretrained(
-        model_id, revision=revision, dtype=SUPPORTED_MODEL_DTYPES[dtype]
-    )
+    try:
+        model = AutoModelForCausalLM.from_pretrained(
+            model_id, revision=revision, dtype=SUPPORTED_MODEL_DTYPES[dtype]
+        )
+    except (OSError, ValueError) as exc:
+        raise ModelLoadError(model_id) from exc
     model.eval()
     num_decoder_layers(model)  # fail fast on unsupported architectures
     model.to(dev)

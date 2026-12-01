@@ -13,7 +13,7 @@
 git clone https://github.com/BhargavKumarNath/SystolicDrift-Reliability
 cd SystolicDrift-Reliability
 uv sync                          # .venv with locked runtime and dev dependencies
-uv run systolic-drift --version  # systolic-drift 1.0.0
+uv run systolic-drift --version  # systolic-drift 1.0.1
 ```
 
 `uv run python -m systolic_drift` is equivalent to `uv run systolic-drift`.
@@ -27,7 +27,7 @@ uv run pytest                                  # offline, tiny local models
 SYSTOLIC_DRIFT_RUN_SLOW=1 uv run pytest -m slow  # 3 tests that load SmolLM2-135M
 ```
 
-The offline suite collects 510 tests. 507 pass, and the 3 slow tests are skipped unless `SYSTOLIC_DRIFT_RUN_SLOW=1` is set.
+The offline suite collects 545 tests. 542 pass, and the 3 slow tests are skipped unless `SYSTOLIC_DRIFT_RUN_SLOW=1` is set.
 
 ## First run, offline
 
@@ -67,7 +67,7 @@ These are the canonical runs on an Apple M1 (8 GB, CPU, FP32 model). Times are v
 | --- | --- | ---: | ---: |
 | `simulate` | One 16 x 256 x 256 matmul | under 1 s | small |
 | `study` | 138-row matmul study, no model | about 1.5 s | small |
-| `ablation --source huggingface` | 144 configurations on two layer-15 projections | 3.7 s | not recorded |
+| `ablation --source huggingface` | 144 configurations on two middle-layer (15) projections | 3.7 s | not recorded |
 | `impact` | 60 interventions (3 layers x 4 projections x 5 configs) | 38 s | 1.1 GB |
 | `impact --config-set v0.4 --projections q_proj,down_proj --max-interventions 108` | 108 interventions | 75 s | 1.2 to 1.5 GB |
 | `batch-audit` | 114 contexts, 132 comparisons | 50 s | 1.4 GB |

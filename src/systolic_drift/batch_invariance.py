@@ -43,6 +43,7 @@ from systolic_drift.batching import (
     run_chunked_prefill,
     run_packed,
 )
+from systolic_drift.errors import UsageError
 from systolic_drift.experiment import (
     TokenizedPrompt,
     environment_metadata,
@@ -170,7 +171,7 @@ class BatchInvarianceSpec:
                 *self.batch_sizes, self.order_batch_size, self.composition_batch_size
             )
             if num_prompts < needed:
-                raise ValueError(
+                raise UsageError(
                     f"{num_prompts} prompts cannot fill a batch of {needed} distinct requests"
                 )
 
@@ -279,7 +280,7 @@ def build_contexts(
             )  # fmt: skip
 
     if len(ctx) > spec.max_contexts:
-        raise ValueError(
+        raise UsageError(
             f"{len(ctx)} contexts exceed max_contexts={spec.max_contexts}; narrow the spec"
         )
     by_id = {c.context_id for c in ctx}

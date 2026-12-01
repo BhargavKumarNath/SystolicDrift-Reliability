@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -13,11 +14,13 @@ import torch
 from systolic_drift.cli import COMMANDS, main
 from systolic_drift.cli._common import PACKAGED_PROMPT_SETS, packaged_prompts
 from systolic_drift.cli.audit import parse_candidate
+from systolic_drift.cli.impact import default_layers
 from systolic_drift.cli.reproduce import (
     diff_dirs,
     recorded_invocation,
     reproduction_argv,
 )
+from systolic_drift.errors import UsageError
 from systolic_drift.experiment import load_prompts_jsonl
 
 REPO = Path(__file__).resolve().parents[1]
@@ -310,3 +313,188 @@ def test_script_shims_keep_working(script):
     )
     assert res.returncode == 0, res.stderr
     assert "usage:" in res.stdout
+
+
+# --------------------------------------------------------------------------------------------
+# Model-derived defaults
+# --------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("num_layers", "expected"),
+    [
+        (1, (0,)),
+        (2, (0, 1)),
+        (3, (0, 1, 2)),
+        (12, (0, 6, 11)),
+        (30, (0, 15, 29)),  # SmolLM2-135M: the canonical result and CI gates
+    ],
+)
+def test_default_impact_layers(num_layers, expected):
+    assert default_layers(num_layers) == expected
+
+
+def test_impact_default_layers_on_small_model(tiny_checkpoint, prompts_file, tmp_path):
+    out_root = tmp_path / "impact"
+    argv = ["impact", "--model-id", str(tiny_checkpoint), "--prompts"]
+    argv += [str(prompts_file), "--projections", "q_proj", "--no-figures"]
+    argv += ["--configs", "bf16in_bf16acc_ws", "--output-root", str(out_root)]
+    assert main(argv) == 0
+    manifest = json.loads((_only_dir(out_root) / "manifest.json").read_text())
+    assert manifest["spec"]["layers"] == [0, 1]
+
+
+def test_mitigate_defaults_on_small_model(tiny_checkpoint, prompts_file, tmp_path):
+    out_root = tmp_path / "mitigate"
+    argv = ["mitigate", "--model-id", str(tiny_checkpoint), "--prompts"]
+    argv += [str(prompts_file), "--no-holdout", "--no-figures"]
+    assert main([*argv, "--output-root", str(out_root)]) == 0
+    manifest = json.loads((_only_dir(out_root) / "manifest.json").read_text())
+    assert manifest["scope"]["num_units"] == 2 * 7
+    assert manifest["scope"]["full_decoder_coverage"]
+
+
+def test_ablation_defaults_on_small_model(tiny_checkpoint, tmp_path):
+    argv = ["ablation", "--source", "huggingface", "--model-id", str(tiny_checkpoint)]
+    assert main([*argv, "--seq-len", "4", "--output-dir", str(tmp_path)]) == 0
+    details = json.loads((tmp_path / "ablation_details.json").read_text())
+    modules = {w["metadata"]["module_name"] for w in details["workloads"].values()}
+    assert modules == {
+        "model.layers.1.self_attn.q_proj",
+        "model.layers.1.mlp.down_proj",
+    }
+
+
+# --------------------------------------------------------------------------------------------
+# Expected failures print one line; --debug and unexpected errors keep the traceback
+# --------------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def offline(monkeypatch):
+    monkeypatch.delenv("SYSTOLIC_DRIFT_DEBUG", raising=False)
+    monkeypatch.setattr("huggingface_hub.constants.HF_HUB_OFFLINE", True)
+
+
+def _expect_one_line(argv: list[str], capsys, *fragments: str) -> None:
+    capsys.readouterr()
+    assert main(argv) == 2
+    err = capsys.readouterr().err
+    lines = [line for line in err.splitlines() if line.startswith("error: ")]
+    assert len(lines) == 1, err
+    assert "Traceback" not in err
+    for fragment in fragments:
+        assert fragment in lines[0]
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["impact"],
+        ["mitigate"],
+        ["batch-audit"],
+        ["audit", "--candidate", "bf16:dtype=bfloat16"],
+        ["ablation", "--source", "huggingface"],
+    ],
+    ids=lambda a: a[0],
+)
+def test_unloadable_model(argv, offline, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    missing = "no-such-org/no-such-model"
+    _expect_one_line(
+        [*argv, "--model-id", missing],
+        capsys,
+        f"Could not load '{missing}'",
+        "local checkpoint directory",
+    )
+
+
+def test_unloadable_tokenizer(tiny_checkpoint, offline, tmp_path, capsys):
+    broken = tmp_path / "no_tokenizer"
+    shutil.copytree(tiny_checkpoint, broken)
+    for f in broken.glob("*token*"):
+        f.unlink()
+    _expect_one_line(
+        ["impact", "--model-id", str(broken), "--output-root", str(tmp_path / "o")],
+        capsys,
+        f"Could not load '{broken}'",
+    )
+
+
+def test_unsupported_model(offline, tmp_path, capsys):
+    from transformers import GPT2Config, GPT2LMHeadModel
+
+    cfg = GPT2Config(vocab_size=64, n_embd=8, n_layer=1, n_head=2, n_positions=64)
+    GPT2LMHeadModel(cfg).save_pretrained(tmp_path / "gpt2")
+    argv = ["impact", "--model-id", str(tmp_path / "gpt2")]
+    _expect_one_line(argv, capsys, "model_type 'gpt2' is not supported")
+
+
+@pytest.mark.parametrize("command", ["impact", "mitigate"])
+def test_out_of_range_layers(command, tiny_checkpoint, offline, tmp_path, capsys):
+    argv = [command, "--model-id", str(tiny_checkpoint), "--layers", "0,29"]
+    _expect_one_line(
+        [*argv, "--output-root", str(tmp_path)],
+        capsys,
+        "Layers [29] out of range [0, 1]",
+        "valid values are 0 to 1",
+    )
+
+
+@pytest.mark.parametrize(
+    ("argv", "fragment"),
+    [
+        (["impact", "--top-k", "0"], "top_k must be >= 1"),
+        (["impact", "--layers", ""], "must all be non-empty"),
+        (["impact", "--prompts", "missing.jsonl"], "missing.jsonl"),
+        (["mitigate", "--budget", "bad"], "LABEL:MAX_KL_MEAN"),
+        (["batch-audit", "--repeats", "0"], "repeats"),
+        (["audit", "--candidate", "x:nonsense=1"], "nonsense"),
+        (["simulate", "--m", "0"], "--m must be >= 1"),
+        (["configs", "--set", "v9"], "unknown config set 'v9'"),
+        (["reproduce", "missing_dir"], "missing_dir"),
+        (["diff", "missing_a", "missing_b"], "No CSV files"),
+    ],
+    ids=lambda v: "-".join(v) if isinstance(v, list) else "",
+)
+def test_invalid_arguments(argv, fragment, offline, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    _expect_one_line(argv, capsys, fragment)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [["--debug", "simulate", "--m", "0"], ["simulate", "--m", "0", "--debug"]],
+    ids=["before", "after"],
+)
+def test_debug_flag_shows_traceback(argv, offline):
+    with pytest.raises(UsageError, match="--m must be >= 1"):
+        main(argv)
+
+
+def test_debug_environment_variable(offline, monkeypatch):
+    monkeypatch.setenv("SYSTOLIC_DRIFT_DEBUG", "1")
+    with pytest.raises(UsageError):
+        main(["simulate", "--m", "0"])
+
+
+def test_unexpected_errors_keep_traceback(offline, monkeypatch):
+    def boom(args):
+        raise ValueError("internal bug")
+
+    monkeypatch.setattr("systolic_drift.cli.simulate.simulate", boom)
+    monkeypatch.setattr("systolic_drift.cli.simulate.user_input", nullcontext)
+    with pytest.raises(ValueError, match="internal bug"):
+        main(["simulate"])
+
+
+def test_process_exit_code_and_stderr(tmp_path):
+    res = subprocess.run(
+        [sys.executable, "-m", "systolic_drift", "simulate", "--m", "0"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert res.returncode == 2
+    assert res.stderr == "error: --m must be >= 1\n"

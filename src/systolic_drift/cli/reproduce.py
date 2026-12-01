@@ -18,10 +18,11 @@ import csv
 import json
 import math
 import shlex
-import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+
+from systolic_drift.errors import UsageError, user_input
 
 NAME = "reproduce"
 SUMMARY = (
@@ -244,20 +245,13 @@ def run(
     from systolic_drift.cli import COMMANDS
 
     manifest_path = args.experiment_dir / "manifest.json"
-    try:
+    with user_input():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         command, new_argv = reproduction_argv(
             manifest, args.output_root, args.overrides
         )
-    except (OSError, ValueError, KeyError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2, None
     if command not in COMMANDS or not COMMANDS[command].reproducible:
-        print(
-            f"error: recorded subcommand '{command}' is not reproducible",
-            file=sys.stderr,
-        )
-        return 2, None
+        raise UsageError(f"recorded subcommand '{command}' is not reproducible")
     print("reproducing: " + shlex.join(["systolic-drift", command, *new_argv]))
     if args.dry_run:
         return 0, None
@@ -286,11 +280,8 @@ def add_diff_arguments(p: argparse.ArgumentParser) -> None:
 def run_diff(
     args: argparse.Namespace, argv: Sequence[str] | None
 ) -> tuple[int, Path | None]:
-    try:
+    with user_input():
         report = diff_dirs(args.a, args.b, args.rtol, args.atol, args.include_wall)
-    except (OSError, ValueError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2, None
     if args.json:
         print(json.dumps(report, indent=2))
     else:

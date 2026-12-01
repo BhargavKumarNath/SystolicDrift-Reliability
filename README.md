@@ -4,7 +4,7 @@
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
 [![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
 [![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
-[![Tests 507 passed](figures/badges/tests.svg)](docs/development.md#tests)
+[![Tests 542 passed](figures/badges/tests.svg)](docs/development.md#tests)
 [![Experiments 144 runs](figures/badges/experiments.svg)](docs/findings/systolic-ablation.md)
 [![License MIT](figures/badges/license.svg)](LICENSE)
 [![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
@@ -57,7 +57,7 @@ All results are on SmolLM2-135M, on a MacBook Air M1 with 8 GB. The arithmetic i
 | End-to-end re-runs of every canonical experiment | 1.3x to 8.7x faster, **identical at zero tolerance** |
 | Largest experiment | 210 projections emulated at once. 64 plan evaluations plus 840 single-projection profiles in 32 min |
 | Peak memory | 2.2 GB RSS for the largest canonical run (10-path conformance), on an 8 GB machine |
-| Tests | 507 offline tests, plus 3 on the real model. CI covers Python 3.10 to 3.13 on Ubuntu, and macOS arm64 |
+| Tests | 542 offline tests, plus 3 on the real model. CI covers Python 3.10 to 3.13 on Ubuntu, and macOS arm64 |
 | Regression CI | 13 shards re-run every committed experiment nightly, and gate it against the canonical result with calibrated tolerances |
 
 ## Architecture
@@ -123,7 +123,7 @@ git clone https://github.com/BhargavKumarNath/SystolicDrift-Reliability
 cd SystolicDrift-Reliability
 uv sync
 uv run ruff check . && uv run ruff format --check .
-uv run pytest                                    # 507 passed, 3 skipped (offline)
+uv run pytest                                    # 542 passed, 3 skipped (offline)
 SYSTOLIC_DRIFT_RUN_SLOW=1 uv run pytest -m slow  # downloads SmolLM2-135M (about 270 MB)
 ```
 

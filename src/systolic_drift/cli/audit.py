@@ -34,6 +34,7 @@ from systolic_drift.cli._common import (
     packaged_prompts,
     torch_determinism,
 )
+from systolic_drift.errors import user_input
 
 NAME = "audit"
 SUMMARY = (
@@ -139,7 +140,7 @@ def run(
         tokenizer_metadata,
     )
 
-    try:
+    with user_input():
         reference = parse_path(args.reference, "reference")
         candidates = []
         for i, text in enumerate(args.candidate):
@@ -156,9 +157,6 @@ def run(
         spec.validate()
         if args.generate_tokens < 0:
             raise ValueError("--generate-tokens must be >= 0")
-    except ValueError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2, None
     if args.threads is not None:
         if args.threads < 1:
             print("--threads must be >= 1", file=sys.stderr)
@@ -172,12 +170,13 @@ def run(
     deterministic = not args.no_deterministic_algorithms
     with torch_determinism(args.seed, deterministic):
         tokenizer = load_tokenizer(args.model_id, args.revision)
-        prompts = tokenize_prompts(
-            tokenizer,
-            load_prompts_jsonl(args.prompts),
-            args.max_seq_len,
-            args.store_prompt_text,
-        )
+        with user_input():
+            prompts = tokenize_prompts(
+                tokenizer,
+                load_prompts_jsonl(args.prompts),
+                args.max_seq_len,
+                args.store_prompt_text,
+            )
         print(
             f"{len(prompts)} prompts, tokens {[len(p.input_ids) for p in prompts]}, "
             f"{len(candidates)} candidate paths, {args.generate_tokens} generated tokens"

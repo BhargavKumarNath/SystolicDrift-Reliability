@@ -173,7 +173,10 @@ class ExperimentSpec:
         if num_layers is not None:
             bad = [i for i in self.layers if not (0 <= i < num_layers)]
             if bad:
-                raise ValueError(f"Layers {bad} out of range [0, {num_layers - 1}]")
+                raise ValueError(
+                    f"Layers {bad} out of range [0, {num_layers - 1}]: the model has {num_layers} "
+                    f"decoder layers, valid values are 0 to {num_layers - 1}"
+                )
 
 
 # --------------------------------------------------------------------------------------------

@@ -17,13 +17,14 @@ Operands are seeded Gaussian matrices (``--m/--k/--n``) or ``.npy`` files (``--a
 
 import argparse
 import json
-import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+from systolic_drift.errors import user_input
 
 NAME = "simulate"
 SUMMARY = "run one matmul on the simulated systolic array (numerical Core, offline)"
@@ -205,11 +206,8 @@ def _print_human(r: dict[str, Any]) -> None:
 def run(
     args: argparse.Namespace, argv: Sequence[str] | None
 ) -> tuple[int, Path | None]:
-    try:
+    with user_input():
         result = simulate(args)
-    except (ValueError, OSError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2, None
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

@@ -44,6 +44,7 @@ from torch import nn
 
 from systolic_drift.batching import run_chunked_prefill
 from systolic_drift.config_sets import CONFIG_SETS
+from systolic_drift.errors import UsageError
 from systolic_drift.experiment import NamedConfig, TokenizedPrompt
 from systolic_drift.intervention import InterventionMode, LinearIntervention
 from systolic_drift.model_metrics import (
@@ -444,7 +445,7 @@ def run_conformance(
     if not prompts:
         raise ValueError("At least one prompt is required")
     if generate_tokens and spec.reference.emulate:
-        raise ValueError(
+        raise UsageError(
             "Greedy continuation runs on the reference path's model without emulation; use a "
             "non-emulated reference path or generate_tokens=0"
         )
@@ -455,7 +456,7 @@ def run_conformance(
     sequences = greedy_continuations(ref_model, base_seqs, generate_tokens)
     generation_wall = time.perf_counter() - t0
     if any(len(s) < 2 for s in sequences):
-        raise ValueError("Every sequence needs at least 2 tokens to score a next token")
+        raise UsageError("Every sequence needs at least 2 tokens to score a next token")
     cfg = ref_model.config  # type: ignore[union-attr]
     architecture = {
         k: getattr(cfg, k, None)
@@ -472,7 +473,7 @@ def run_conformance(
     vocab = int(ref_model.get_output_embeddings().weight.shape[0])
     host_elements = sum(len(s) for s in sequences) * vocab
     if host_elements > spec.max_host_logit_elements:
-        raise ValueError(
+        raise UsageError(
             f"Reference logits need {host_elements} host elements (> limit "
             f"{spec.max_host_logit_elements}); use fewer or shorter sequences or raise the limit"
         )

@@ -83,7 +83,10 @@ def decoder_units(
         raise ValueError("Duplicate layers or projections in the scope")
     bad = [i for i in layer_list if not (0 <= i < n)]
     if bad:
-        raise ValueError(f"Layers {bad} out of range [0, {n - 1}]")
+        raise ValueError(
+            f"Layers {bad} out of range [0, {n - 1}]: the model has {n} "
+            f"decoder layers, valid values are 0 to {n - 1}"
+        )
     return tuple(sorted(ProjectionUnit.of(i, p) for i in layer_list for p in proj_list))
 
 

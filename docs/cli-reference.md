@@ -20,8 +20,10 @@
 | Code | Meaning |
 | --- | --- |
 | 0 | Success. For `diff` and `reproduce --diff`, results are identical within tolerance |
-| 1 | `audit`: at least one comparison is invalid (a path was not run-to-run deterministic). `diff`, `reproduce --diff`: results differ |
-| 2 | Invalid arguments or a configuration rejected before running |
+| 1 | `audit`: at least one comparison is invalid (a path was not run-to-run deterministic). `mitigate`: plans were skipped. `diff`, `reproduce --diff`: results differ. Also any unexpected error, which prints its traceback |
+| 2 | Expected failure: invalid arguments, unreadable input, a configuration or run limit that is rejected, a model or tokenizer that cannot be loaded, or an unsupported model |
+
+Expected failures print one `error: ...` line to stderr. `--debug` (before or after the command), or `SYSTOLIC_DRIFT_DEBUG=1`, shows the full traceback instead. `--debug` is not recorded in manifests.
 
 ## Shared options
 
@@ -86,7 +88,7 @@ Each run replaces one projection with an emulated result (baseline, control, the
 | --- | --- | --- |
 | `--prompts` | packaged `smoke_v0_2.jsonl` | |
 | `--max-seq-len` | 32 | |
-| `--layers` | `0,15,29` | |
+| `--layers` | first, middle and last layer | `0,15,29` on SmolLM2-135M. Out-of-range values are rejected after the model loads, and the message names the valid range |
 | `--projections` | `q_proj,v_proj,o_proj,down_proj` | Any of `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj` |
 | `--config-set` | `v0.2` | `v0.2`, `v0.4-accumulation`, `v0.4-formats`, `v0.4-mitigation`, `v0.4` (union, 18), `v0.5-weight-formats` |
 | `--configs` | all in the set | Comma-separated labels from `systolic-drift configs` |

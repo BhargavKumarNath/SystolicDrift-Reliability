@@ -1,7 +1,7 @@
 """``systolic-drift ablation``: the v0.1 controlled ablation grid (144 runs on two projections).
 
 Every input precision x array size x dataflow x loop order x accumulator precision on the
-layer-15 ``q_proj`` / ``down_proj`` workloads of SmolLM2-135M (or seeded synthetic workloads),
+middle-layer ``q_proj`` / ``down_proj`` workloads (layer 15 of SmolLM2-135M, or seeded synthetic),
 with inputs quantised once per input precision so every schedule sees identical operands::
 
     systolic-drift ablation --source huggingface --output-dir out/v01
@@ -35,9 +35,10 @@ from systolic_drift import (
     top_k_percent_outlier_error,
 )
 from systolic_drift.cli._common import DEFAULT_RESULTS_DIR
+from systolic_drift.errors import UsageError, user_input
 
 NAME = "ablation"
-SUMMARY = "v0.1 144-configuration systolic ablation on SmolLM2 layer-15 projections"
+SUMMARY = "v0.1 144-configuration systolic ablation on two middle-layer projections"
 
 ARRAY_SIZES: tuple[tuple[int, int], ...] = ((8, 8), (16, 16))
 DATAFLOWS: tuple[str, ...] = ("weight_stationary", "output_stationary")
@@ -146,15 +147,19 @@ def run(
         f"Loading workloads (source={args.source}, model={args.model_id}, "
         f"seq_len={args.seq_len}, max_k={max_k}, max_n={max_n})..."
     )
-    workloads = load_workloads(
-        source=args.source,
-        model_id=args.model_id,
-        seq_len=args.seq_len,
-        batch_size=1,
-        max_k=max_k,
-        max_n=max_n,
-        seed=args.seed,
-    )
+    try:
+        with user_input():
+            workloads = load_workloads(
+                source=args.source,
+                model_id=args.model_id,
+                seq_len=args.seq_len,
+                batch_size=1,
+                max_k=max_k,
+                max_n=max_n,
+                seed=args.seed,
+            )
+    except KeyError as exc:  # the checkpoint has no module of the expected name
+        raise UsageError(str(exc.args[0])) from exc
 
     workload_summaries: dict[str, dict[str, Any]] = {}
     all_runs: list[dict[str, Any]] = []

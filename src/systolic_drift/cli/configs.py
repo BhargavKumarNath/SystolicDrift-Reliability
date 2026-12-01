@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from systolic_drift.errors import UsageError
+
 NAME = "configs"
 SUMMARY = "list configuration sets, emulation labels, devices, dtypes and projections"
 
@@ -49,6 +51,10 @@ def run(
     args: argparse.Namespace, argv: Sequence[str] | None
 ) -> tuple[int, Path | None]:
     d = describe()
+    if args.set and args.set not in d["config_sets"]:
+        raise UsageError(
+            f"unknown config set '{args.set}'; known: {', '.join(d['config_sets'])}"
+        )
     if args.json:
         print(json.dumps(d, indent=2))
         return 0, None

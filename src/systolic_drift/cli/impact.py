@@ -6,12 +6,14 @@ Examples (CPU, FP32 reference)::
     systolic-drift impact --config-set v0.4 --projections q_proj,down_proj \\
         --max-interventions 108
 
-Inference only. One projection is replaced per run; baseline, control and intervention
+Without ``--layers`` the first, middle and last decoder layers of the loaded model are used
+(0, 15, 29 on SmolLM2-135M). Inference only. One projection is replaced per run; baseline, control and intervention
 executions share prompts and model. Methodology: docs/methods/projection-impact.md,
 docs/methods/arithmetic-formats.md.
 """
 
 import argparse
+import dataclasses
 import sys
 import time
 from collections.abc import Sequence
@@ -28,6 +30,7 @@ from systolic_drift.cli._common import (
     tokenizer_info,
     torch_determinism,
 )
+from systolic_drift.errors import user_input
 
 NAME = "impact"
 SUMMARY = (
@@ -42,7 +45,12 @@ def add_arguments(p: argparse.ArgumentParser, output_root: Path) -> None:
     add_model_args(p)
     p.add_argument("--prompts", type=Path, default=packaged_prompts("smoke_v0_2.jsonl"))
     p.add_argument("--max-seq-len", type=int, default=32)
-    p.add_argument("--layers", type=int_list, default=(0, 15, 29))
+    p.add_argument(
+        "--layers",
+        type=int_list,
+        default=None,
+        help="comma-separated decoder layer indices (default: first, middle and last)",
+    )
     p.add_argument(
         "--projections",
         type=str_list,
@@ -68,6 +76,11 @@ def add_arguments(p: argparse.ArgumentParser, output_root: Path) -> None:
     add_run_args(p, output_root)
 
 
+def default_layers(num_layers: int) -> tuple[int, ...]:
+    """First, middle and last decoder layer, deduplicated and sorted."""
+    return tuple(sorted({0, num_layers // 2, num_layers - 1}))
+
+
 def run(
     args: argparse.Namespace, argv: Sequence[str] | None
 ) -> tuple[int, Path | None]:
@@ -81,7 +94,11 @@ def run(
         tokenize_prompts,
     )
     from systolic_drift.reporting import write_artifacts
-    from systolic_drift.runtime import load_hf_model, resolve_model_revision
+    from systolic_drift.runtime import (
+        load_hf_model,
+        num_decoder_layers,
+        resolve_model_revision,
+    )
 
     by_label = {c.label: c for c in CONFIG_SETS[args.config_set]}
     labels = args.configs if args.configs is not None else tuple(by_label)
@@ -95,7 +112,8 @@ def run(
         return 2, None
 
     spec = ExperimentSpec(
-        layers=args.layers,
+        # Placeholder until the model is loaded and its depth is known.
+        layers=(0,) if args.layers is None else args.layers,
         projections=args.projections,
         configs=tuple(by_label[c] for c in labels),
         top_k=args.top_k,
@@ -103,17 +121,24 @@ def run(
         max_interventions=args.max_interventions,
         notes={**invocation(NAME, argv), "config_set": args.config_set},
     )
-    spec.validate()  # fail before loading the model
+    with user_input():
+        spec.validate()  # fail before loading the model
 
     deterministic = not args.no_deterministic_algorithms
     with torch_determinism(args.seed, deterministic):
-        prompts = load_prompts_jsonl(args.prompts)
+        with user_input():
+            prompts = load_prompts_jsonl(args.prompts)
         model, tokenizer = load_hf_model(
             args.model_id, args.revision, args.dtype, args.device
         )
-        tokenized = tokenize_prompts(
-            tokenizer, prompts, args.max_seq_len, args.store_prompt_text
-        )
+        num_layers = num_decoder_layers(model)
+        if args.layers is None:
+            spec = dataclasses.replace(spec, layers=default_layers(num_layers))
+        with user_input():
+            spec.validate(num_layers)
+            tokenized = tokenize_prompts(
+                tokenizer, prompts, args.max_seq_len, args.store_prompt_text
+            )
         print(
             f"{len(tokenized)} prompts, tokens per prompt "
             f"{[len(p.input_ids) for p in tokenized]}, {spec.num_interventions} interventions"

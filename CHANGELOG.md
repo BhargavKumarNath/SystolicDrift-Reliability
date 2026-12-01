@@ -2,8 +2,15 @@
 
 Each release adds one capability, and its canonical result is committed under `results/`. Methods and findings live in [`docs/`](docs/README.md).
 
-## Unreleased
+## 1.0.1 (2026-12-01)
 
+No numerical behaviour changed.
+
+- **Fix:** `impact` no longer fails on models with fewer than 30 layers. Without `--layers` it uses the first, middle and last decoder layer of the loaded model (still `0,15,29` on SmolLM2-135M). Out-of-range layers are rejected with the valid range.
+- **Fix:** expected failures (model or tokenizer cannot be loaded, offline Hub, unsupported model, invalid arguments or specification) print one line and exit 2 instead of a traceback. `--debug` or `SYSTOLIC_DRIFT_DEBUG=1` restores the traceback. New exceptions: `systolic_drift.errors.UsageError` (a `ValueError`) and `ModelLoadError` (an `OSError`).
+- **Fix:** `configs --set` with an unknown name is now an error instead of printing nothing and exiting 0.
+- **Packaging:** PEP 639 license metadata (`license = "MIT"`, `license-files`), `setuptools>=77`.
+- **Docs:** test counts corrected (542 passed, 3 skipped).
 - Docs restructured into reference, methods and findings (`docs/README.md`). `docs/` is now tracked.
 - Added `docs/implementation-status.md` (per-version status, v1.0 acceptance criteria, known limitations).
 - Manifests now record `git.dirty_paths` beside `git.commit` and `git.dirty`. Provenance of the committed canonical results is tabulated in `docs/results-format.md`.

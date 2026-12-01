@@ -74,7 +74,7 @@ jobs:
           cd /tmp
           /tmp/wheel-env/bin/python - <<'EOF'
           import importlib
-          for name in ("systolic_drift", "systolic_drift.intervention", "systolic_drift.runtime",
+          for name in ("systolic_drift", "systolic_drift.errors", "systolic_drift.intervention", "systolic_drift.runtime",
                        "systolic_drift.experiment", "systolic_drift.reporting",
                        "systolic_drift.batching", "systolic_drift.tracing",
                        "systolic_drift.invariance", "systolic_drift.batch_invariance",

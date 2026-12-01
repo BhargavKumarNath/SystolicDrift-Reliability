@@ -6,6 +6,7 @@ runner and writes a self-contained result directory. The same modules back the h
 """
 
 import argparse
+import os
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -24,6 +25,10 @@ from systolic_drift.cli import (
     study,
 )
 from systolic_drift.cli._common import DEFAULT_RESULTS_DIR
+from systolic_drift.errors import ModelLoadError, UsageError
+
+DEBUG_ENV = "SYSTOLIC_DRIFT_DEBUG"
+DEBUG_HELP = f"show the full traceback of expected errors (or set {DEBUG_ENV}=1)"
 
 RunFn = Callable[[argparse.Namespace, Sequence[str] | None], tuple[int, Path | None]]
 
@@ -108,12 +113,29 @@ def _top_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--version", action="version", version=f"systolic-drift {_version()}"
     )
+    p.add_argument("--debug", action="store_true", help=DEBUG_HELP)
     p.add_argument("command", choices=tuple(COMMANDS), metavar="command")
     return p
 
 
+def _expected_errors() -> tuple[type[Exception], ...]:
+    # UnsupportedModelError lives in the torch runtime; it can only have been raised if that
+    # module is already imported, so do not import torch just to name it.
+    runtime = sys.modules.get("systolic_drift.runtime")
+    extra = (runtime.UnsupportedModelError,) if runtime else ()
+    return (UsageError, ModelLoadError, *extra)
+
+
+def _split_debug(args: list[str]) -> tuple[bool, list[str]]:
+    """Remove ``--debug`` (before any ``--``), so that it is not recorded in manifests."""
+    cut = args.index("--") if "--" in args else len(args)
+    head = [a for a in args[:cut] if a != "--debug"]
+    debug = len(head) != cut or os.environ.get(DEBUG_ENV, "") not in ("", "0")
+    return debug, head + args[cut:]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    args = list(sys.argv[1:] if argv is None else argv)
+    debug, args = _split_debug(list(sys.argv[1:] if argv is None else argv))
     if not args or args[0] not in COMMANDS:
         _top_parser().parse_args(args or ["--help"])
         return 2  # unreachable: argparse exits on --help / invalid choice
@@ -125,6 +147,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     cmd.add_arguments(p)
+    p.add_argument("--debug", action="store_true", help=DEBUG_HELP)
     # Commands with a pass-through positional take everything after the first "--" verbatim.
     # Split here instead of relying on argparse: before Python 3.12 a "--" followed by
     # option-like tokens is not consumed by a trailing nargs="*" positional ("unrecognized
@@ -136,4 +159,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         setattr(parsed, passthrough, [*getattr(parsed, passthrough), *rest[cut + 1 :]])
     else:
         parsed = p.parse_args(rest)
-    return cmd.run(parsed, rest)[0]
+    try:
+        return cmd.run(parsed, rest)[0]
+    except Exception as exc:
+        if debug or not isinstance(exc, _expected_errors()):
+            raise
+        print(f"error: {' '.join(str(exc).split())}", file=sys.stderr)
+        return 2

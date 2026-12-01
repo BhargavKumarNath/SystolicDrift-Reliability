@@ -25,6 +25,7 @@ from systolic_drift.cli._common import (
     str_list,
     torch_determinism,
 )
+from systolic_drift.errors import user_input
 
 NAME = "batch-audit"
 SUMMARY = "compare each request alone vs in other batch/padding/prefill contexts (v0.3)"
@@ -111,7 +112,8 @@ def run(
         pad_token_id=args.pad_token_id,
         notes=invocation(NAME, argv),
     )
-    spec.validate()  # fail before loading the model
+    with user_input():
+        spec.validate()  # fail before loading the model
     if args.threads is not None:
         if args.threads < 1:
             print("--threads must be >= 1", file=sys.stderr)
@@ -120,15 +122,17 @@ def run(
 
     deterministic = not args.no_deterministic_algorithms
     with torch_determinism(args.seed, deterministic):
-        prompts = load_prompts_jsonl(args.prompts)
+        with user_input():
+            prompts = load_prompts_jsonl(args.prompts)
         model, tokenizer = load_hf_model(
             args.model_id, args.revision, args.dtype, args.device
         )
-        tokenized = tokenize_prompts(
-            tokenizer, prompts, args.max_seq_len, args.store_prompt_text
-        )
+        with user_input():
+            tokenized = tokenize_prompts(
+                tokenizer, prompts, args.max_seq_len, args.store_prompt_text
+            )
+            _, _, t_eq = build_requests(tokenized, spec.equal_len)
         pad_id = _pad_token_id(tokenizer, args.pad_token_id)
-        _, _, t_eq = build_requests(tokenized, spec.equal_len)
         print(
             f"{len(tokenized)} prompts, tokens {[len(p.input_ids) for p in tokenized]}, "
             f"equal_len {t_eq}, pad id {pad_id}, device {args.device}, "
