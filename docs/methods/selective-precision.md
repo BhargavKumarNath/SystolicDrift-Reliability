@@ -84,7 +84,7 @@ Assumptions:
 
 ```bash
 uv run systolic-drift mitigate --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2   # 3 families, 210 projections: 32 min, 1.8 GB
-uv run systolic-drift mitigate --families weight-format                             # one family, as each CI shard
+uv run systolic-drift mitigate --families weight-format                             # one family
 uv run systolic-drift mitigate --families bf16-accumulation --layers 0,29           # PARTIAL coverage, minutes
 uv run systolic-drift mitigate --budget tight:1e-5:0 --budget relaxed:5e-2:0.1
 ```

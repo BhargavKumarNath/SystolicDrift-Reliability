@@ -16,7 +16,7 @@ Docs are split into three groups:
 | [python-api.md](python-api.md) | Importable entry points with runnable examples | You are scripting experiments or embedding the Core |
 | [architecture.md](architecture.md) | Module layers, data flow, simulator and emulator design, intervention contract, what is not implemented | You are changing the code |
 | [results-format.md](results-format.md) | Result directory layout, `manifest.json`, CSV schemas, what is written to disk | You are reading or comparing results |
-| [ci.md](ci.md) | The three workflows, regression shards, gate scripts, tolerances, recalibrating a reference | A CI job failed, or you are adding one |
+| [ci.md](ci.md) | The four workflows, regression jobs, gate scripts, tolerances, recalibrating a reference | A CI job failed, or you are adding one |
 | [development.md](development.md) | Tests, lint, adding a capability, regenerating figures and canonical results | You are contributing |
 | [implementation-status.md](implementation-status.md) | Per-version status, v1.0 acceptance criteria, verification, known limitations | You want to know what is done and what is not |
 

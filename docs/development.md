@@ -14,7 +14,7 @@ Use `uv add <pkg>` for dependencies and commit `uv.lock`. CI runs with `UV_LOCKE
 uv run ruff check . && uv run ruff format . && uv run pytest
 ```
 
-CI runs `ruff format --check`, so unformatted code fails the "Lint and format" job.
+CI runs `ruff format --check`, so unformatted code fails the "Lint and package" job.
 
 ## Tests
 
@@ -51,7 +51,7 @@ The slow tests live in `test_model_impact.py`, `test_batch_invariance.py` and `t
 
 ## Adding a capability
 
-1. Implement the experiment in `src/systolic_drift/` (runtime plus a `*_reporting` module) and a subcommand in `src/systolic_drift/cli/`. Register it in `cli/__init__.py`, and add the module to the import list of the "Wheel and CLI" job in `ci.yml`.
+1. Implement the experiment in `src/systolic_drift/` (runtime plus a `*_reporting` module) and a subcommand in `src/systolic_drift/cli/`. Register it in `cli/__init__.py`, and add the module to the import list of the "Lint and package" job in `ci.yml`.
 2. Add offline tests on a tiny model, plus one `slow` test on SmolLM2-135M if the real model matters.
 3. Write `docs/methods/<capability>.md`. Add the command to [cli-reference.md](cli-reference.md).
 4. Produce the canonical result on the reference machine, at the pinned revision, under `results/<capability>/`. Write `docs/findings/<capability>.md` from it.
@@ -59,20 +59,18 @@ The slow tests live in `test_model_impact.py`, `test_batch_invariance.py` and `t
    1. Re-run in a second process, which should be bitwise identical.
    2. Re-run on MPS, or on another backend, to measure cross-platform drift.
    3. Set bounds with a margin over the observed drift.
-6. Add `scripts/ci/gates/<capability>.sh` (source `_lib.sh`, put the calibration notes in comments) and one matrix entry in `numerical-regression.yml`:
+6. Add `scripts/ci/gates/<capability>.sh` (source `_lib.sh`, put the calibration notes in comments). Add the experiment and its gate to the matching job in `numerical-regression.yml`:
 
    ```yaml
-   - id: my-capability            # artifact name: regression-my-capability
-     capability: My capability    # job name on the Actions page
-     shard: CPU                   # optional, shown in parentheses
-     gate: my_capability          # scripts/ci/gates/my_capability.sh
-     arg: ""                      # optional extra gate argument
-     timeout: 30
-     model: true                  # restore the model cache
-     run: uv run systolic-drift <command> --revision "$MODEL_REVISION" --no-figures --output-root out/run
+   run: |
+     ...
+     uv run systolic-drift <command> --revision "$MODEL_REVISION" --no-figures --output-root out/my_capability
+   gates: |
+     ...
+     my_capability.sh out/my_capability
    ```
 
-   Add a matrix entry and a gate script, not a new job. Keep version numbers out of job names, artifact names and summary titles.
+   Add a new matrix entry only for a new area, or when an existing job would exceed its timeout. Keep version numbers out of job names, artifact names and summary titles.
 
 7. Replay the gate locally against the run output, then once against a planted regression, to confirm it fails.
 

@@ -1,7 +1,7 @@
 """Compare a candidate results CSV against a committed reference CSV with explicit tolerances.
 
 Used by CI numerical-regression jobs. Rows are matched on ``--key`` columns. Every candidate row
-must exist in the reference (sharded runs may cover a subset); with ``--require-all`` every
+must exist in the reference (a partial run may cover a subset); with ``--require-all`` every
 reference row must also be present. A metric passes when
 ``|candidate - reference| <= atol + rtol * |reference|`` (``numpy.isclose`` semantics).
 

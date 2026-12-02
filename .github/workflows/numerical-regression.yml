@@ -1,8 +1,8 @@
 # Numerical regression: re-run every committed experiment and compare it with its canonical result.
 #
-# Each matrix entry is one capability shard with the same shape: set up, run the experiment
-# (CPU, FP32 model, pinned SmolLM2-135M revision), gate it with scripts/ci/gates/<gate>.sh, upload
-# the outputs. Tolerances and their calibration evidence live in the gate scripts, next to the
+# Four jobs, one per area, each with the same shape: set up, run its experiments (CPU, FP32 model,
+# pinned SmolLM2-135M revision) into out/<name>, gate every output with scripts/ci/gates/*.sh,
+# upload the outputs. Tolerances and their calibration evidence live in the gate scripts, next to the
 # checks. The jobs check that the software reproduces its own results; they do not validate any
 # hardware behaviour. "Regression gate" is the single required check.
 #
@@ -40,158 +40,87 @@ env:
 
 jobs:
   regression:
-    name: ${{ matrix.capability }}${{ matrix.shard && format(' ({0})', matrix.shard) || '' }}
+    name: ${{ matrix.area }}
     runs-on: macos-15
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        # id: artifact name; gate: scripts/ci/gates/<gate>.sh; arg: extra gate argument;
-        # timeout in minutes (reference M1 wall time in the comment).
+        # id: artifact name; run: experiments, each writing to out/<name>; gates: one
+        # "script RESULT_ROOT [arg]" per line, all run even after a failure; timeout in minutes
+        # (reference M1 wall time in the comment).
         include:
-          - id: systolic-ablation
-            capability: Systolic array ablation
-            shard: 144 configurations
-            gate: systolic_ablation
-            timeout: 30 # M1: about 4 s
-            model: true
-            run: >
-              uv run python scripts/run_experiments.py --source huggingface --output-dir out/run &&
-              uv run python scripts/make_charts.py --results-csv out/run/ablation_summary.csv
-              --output-dir out/run/figures
+          - id: matmul-arithmetic
+            area: Matmul arithmetic (systolic ablation, format study)
+            timeout: 30 # M1: about 10 s
+            run: |
+              uv run python scripts/run_experiments.py --source huggingface --output-dir out/ablation
+              uv run python scripts/make_charts.py --results-csv out/ablation/ablation_summary.csv --output-dir out/ablation/figures
+              uv run python scripts/run_arithmetic_study.py --output-root out/study
+            gates: |
+              systolic_ablation.sh out/ablation
+              arithmetic_study.sh out/study
 
-          - id: projection-impact-layer-0
-            capability: Projection precision impact
-            shard: layer 0
-            gate: projection_impact
-            arg: "0"
-            timeout: 45
-            model: true
-            run: uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --layers 0 --output-root out/run
-          - id: projection-impact-layer-15
-            capability: Projection precision impact
-            shard: layer 15
-            gate: projection_impact
-            arg: "15"
-            timeout: 45
-            model: true
-            run: uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --layers 15 --output-root out/run
-          - id: projection-impact-layer-29
-            capability: Projection precision impact
-            shard: layer 29
-            gate: projection_impact
-            arg: "29"
-            timeout: 45
-            model: true
-            run: uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --layers 29 --output-root out/run
+          - id: projection-impact
+            area: Projection impact (precision and formats, layers 0, 15, 29)
+            timeout: 45 # M1: about 2 min
+            run: |
+              uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --no-figures --output-root out/precision
+              uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --config-set v0.4 --projections q_proj,down_proj --max-interventions 108 --no-figures --output-root out/formats
+            gates: |
+              projection_impact.sh out/precision
+              arithmetic_impact.sh out/formats
 
-          - id: batch-invariance
-            capability: Batch invariance
-            shard: CPU
-            gate: batch_invariance
-            timeout: 30
-            model: true
-            run: uv run python scripts/run_batch_invariance.py --revision "$MODEL_REVISION" --output-root out/run
+          - id: execution-paths
+            area: Execution paths (batch invariance, log-prob conformance)
+            timeout: 45 # M1: about 5 min, 2.7 GB peak RSS
+            # audit exits 1 if any comparison is invalid (a path not run-to-run deterministic).
+            run: |
+              uv run python scripts/run_batch_invariance.py --revision "$MODEL_REVISION" --output-root out/batch
+              uv run systolic-drift audit --revision "$MODEL_REVISION" --generate-tokens 16 \
+                --candidate decode:prefill=1 --candidate chunk8:prefill=8 \
+                --candidate bf16:dtype=bfloat16 --candidate bf16_decode:dtype=bfloat16,prefill=1 \
+                --candidate fp16:dtype=float16 \
+                --candidate emu_bf16_fp32acc:emulate=bf16_fp32acc_seq_rne \
+                --candidate emu_bf16_bf16acc_chunk16:emulate=bf16_bf16acc_chunk16_rne \
+                --no-figures --output-root out/conformance
+            gates: |
+              batch_invariance.sh out/batch
+              logprob_conformance.sh out/conformance
 
-          - id: arithmetic-formats-layer-0
-            capability: Arithmetic format impact
-            shard: layer 0
-            gate: arithmetic_impact
-            arg: "0"
-            timeout: 45
-            model: true
-            run: >
-              uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --config-set v0.4
-              --layers 0 --projections q_proj,down_proj --no-figures --output-root out/run
-          - id: arithmetic-formats-layer-15
-            capability: Arithmetic format impact
-            shard: layer 15
-            gate: arithmetic_impact
-            arg: "15"
-            timeout: 45
-            model: true
-            run: >
-              uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --config-set v0.4
-              --layers 15 --projections q_proj,down_proj --no-figures --output-root out/run
-          - id: arithmetic-formats-layer-29
-            capability: Arithmetic format impact
-            shard: layer 29
-            gate: arithmetic_impact
-            arg: "29"
-            timeout: 45
-            model: true
-            run: >
-              uv run python scripts/run_model_impact.py --revision "$MODEL_REVISION" --config-set v0.4
-              --layers 29 --projections q_proj,down_proj --no-figures --output-root out/run
-          - id: arithmetic-study
-            capability: Arithmetic format impact
-            shard: matmul study
-            gate: arithmetic_study
-            timeout: 15
-            model: false
-            run: uv run python scripts/run_arithmetic_study.py --output-root out/run
-
-          - id: selective-precision-bf16-accumulation
-            capability: Selective precision
-            shard: bf16-accumulation
-            gate: selective_precision
-            arg: bf16-accumulation
-            timeout: 75 # M1: 17.5 min
-            model: true
-            run: >
-              uv run python scripts/run_mitigation.py --revision "$MODEL_REVISION"
-              --families bf16-accumulation --no-figures --output-root out/run
-          - id: selective-precision-fp8-promotion
-            capability: Selective precision
-            shard: fp8-promotion
-            gate: selective_precision
-            arg: fp8-promotion
-            timeout: 75 # M1: 8.5 min
-            model: true
-            run: >
-              uv run python scripts/run_mitigation.py --revision "$MODEL_REVISION"
-              --families fp8-promotion --no-figures --output-root out/run
-          - id: selective-precision-weight-format
-            capability: Selective precision
-            shard: weight-format
-            gate: selective_precision
-            arg: weight-format
-            timeout: 75 # M1: 17.5 min
-            model: true
-            run: >
-              uv run python scripts/run_mitigation.py --revision "$MODEL_REVISION"
-              --families weight-format --no-figures --output-root out/run
-
-          - id: logprob-conformance
-            capability: Log-prob conformance
-            shard: CPU paths
-            gate: logprob_conformance
-            timeout: 30 # M1: about 4 min, 2.7 GB peak RSS
-            model: true
-            # The CLI exits 1 if any comparison is invalid (a path not run-to-run deterministic).
-            run: >
-              uv run systolic-drift audit --revision "$MODEL_REVISION" --generate-tokens 16
-              --candidate decode:prefill=1 --candidate chunk8:prefill=8
-              --candidate bf16:dtype=bfloat16 --candidate bf16_decode:dtype=bfloat16,prefill=1
-              --candidate fp16:dtype=float16
-              --candidate emu_bf16_fp32acc:emulate=bf16_fp32acc_seq_rne
-              --candidate emu_bf16_bf16acc_chunk16:emulate=bf16_bf16acc_chunk16_rne
-              --no-figures --output-root out/run
+          - id: selective-precision
+            area: Selective precision (all 210 projections, 3 families)
+            timeout: 120 # M1: 32 min; the runner took about 60 min in total as three parallel runs
+            run: uv run python scripts/run_mitigation.py --revision "$MODEL_REVISION" --no-figures --output-root out/mitigation
+            gates: |
+              selective_precision.sh out/mitigation bf16-accumulation
+              selective_precision.sh out/mitigation fp8-promotion
+              selective_precision.sh out/mitigation weight-format
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
-          model-cache: ${{ matrix.model }}
-      - name: Run experiment
+          model-cache: "true"
+      - name: Run experiments
         run: ${{ matrix.run }}
-      - name: Gate against the canonical result
-        run: scripts/ci/gates/${{ matrix.gate }}.sh out/run ${{ matrix.arg }}
+      - name: Gate against the canonical results
+        env:
+          GATES: ${{ matrix.gates }}
+        run: |
+          status=0
+          while read -r gate args; do
+            [[ -z "$gate" ]] && continue
+            echo "## $gate $args"
+            # shellcheck disable=SC2086 # args is a space-separated list
+            scripts/ci/gates/$gate $args || status=1
+          done <<< "$GATES"
+          exit "$status"
       - name: Upload outputs (wall-clock columns are reported, never gated)
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: regression-${{ matrix.id }}
-          path: out/run
+          path: out
           retention-days: 14
 
   gate:

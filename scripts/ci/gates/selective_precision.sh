@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Gate: selective-precision mitigation plans over all 210 decoder projections, one strategy family
-# per shard (the noise-floor plan runs in every shard).
+# per call (CI runs the whole experiment once and calls this for each family).
 # Usage: scripts/ci/gates/selective_precision.sh RESULT_ROOT FAMILY
 #
 # Calibration on the reference M1:
-# (a) a second CPU process, run as the three family shards, reproduced every non-wall-clock cell
+# (a) a second CPU process, run as three single-family runs, reproduced every non-wall-clock cell
 #     of plans.csv, sensitivity.csv, selections.csv and unit_metrics.csv exactly (0 of about 203k
-#     cells differ), so sharding is independent and same-platform repeats are bitwise;
+#     cells differ), so families are independent and same-platform repeats are bitwise;
 # (b) the whole experiment on MPS left every cost column, unit count, overridden-unit digest,
 #     budget selection and all 840 single-projection flip counts unchanged. Whole-model plan
 #     metrics are chaotic under that perturbation (with all 210 projections rounding activations

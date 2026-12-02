@@ -6,6 +6,7 @@ Each release adds one capability, and its canonical result is committed under `r
 
 - **CI:** GitHub Actions moved to Node 24 versions (`actions/checkout@v7`, `actions/cache@v6`, `actions/upload-artifact@v7`, `astral-sh/setup-uv@v10.4.1`).
 - **CI:** new `retry-runner-shortage.yml` re-runs a failed run when its only failures are jobs that never got a macOS runner. Runs with a real failure are not retried.
+- **CI:** fewer, larger jobs. Numerical regression runs 4 jobs by area (matmul arithmetic, projection impact, execution paths, selective precision) instead of 13 shards, so a push starts 4 macOS jobs instead of 13. The projection and format gates now also require every reference intervention (`--require-all`). CI runs 3 test legs (Python 3.10 and 3.13 on Ubuntu, 3.12 on macOS) instead of 5, with lint and the wheel checks in one job and the real-model tests in the 3.13 leg. Jobs per push: 10 instead of 23.
 - **Docs:** last green regression run updated to `46743870117` on `f8e0410`.
 
 ## 1.0.1 (2026-12-01)

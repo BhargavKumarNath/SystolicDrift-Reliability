@@ -31,13 +31,13 @@ Canonical result directories and their git provenance are listed in [results-for
 | Packaging: CLI | PASS | `systolic-drift` and `python -m systolic_drift`, ten subcommands, `tests/test_cli.py` |
 | Packaging: manifests and reproducible result directories | PASS | Every command records `invocation`. `reproduce` and `diff` reproduced every canonical result |
 | Packaging: Core, Runtime and Analysis separation | PASS | `tests/test_architecture.py`: 16 modules import without torch, transformers or matplotlib |
-| Packaging: CI across Python versions | PASS | `ci.yml` test matrix 3.10 to 3.13 plus macOS arm64 |
+| Packaging: CI across Python versions | PASS | `ci.yml` tests Python 3.10 and 3.13 on Ubuntu, 3.12 on macOS arm64 |
 | Packaging: numerical assumptions and unsupported hardware claims documented | PASS | [architecture.md](architecture.md), method docs, findings limitations |
 | CI: CLI smoke tests from the installed wheel | PASS | `ci.yml` `package` job |
 | CI: benchmarks as a non-gating scheduled job | IMPLEMENTED, never run | `.github/workflows/benchmarks.yml` (weekly and manual). It has no run on GitHub yet |
 | CI: Rust jobs | NOT APPLICABLE | No Rust core was added |
 | CI: release workflow | NOT IMPLEMENTED (by design) | Releases are tagged and published by hand |
-| CI: conformance regression with calibrated tolerances | PASS | `numerical-regression.yml` "Log-prob conformance" shard and `scripts/ci/gates/logprob_conformance.sh`. Planted regressions fail |
+| CI: conformance regression with calibrated tolerances | PASS | `numerical-regression.yml` "Execution paths" job and `scripts/ci/gates/logprob_conformance.sh`. Planted regressions fail |
 
 ## Verification
 
@@ -48,7 +48,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run pytest        # 542 passed, 3 skipped
 ```
 
-On GitHub, `CI` passes on the head commit. The 13-shard `Numerical regression` workflow passed on `f8e0410` (v1.0.1, run 46743870117, second attempt after a macOS runner shortage). See [ci.md](ci.md) for the shards, gate scripts and tolerances.
+On GitHub, `CI` passes on the head commit. The `Numerical regression` workflow (then 13 shards, now 4 jobs) passed on `f8e0410` (v1.0.1, run 46743870117, second attempt after a macOS runner shortage). See [ci.md](ci.md) for the jobs, gate scripts and tolerances.
 
 ## Known limitations
 

@@ -27,13 +27,11 @@ Every job runs `actions/checkout@v7`, then the composite action `.github/actions
 
 | Job | What it runs |
 | --- | --- |
-| Lint and format | `uv run --only-dev ruff check --output-format github .`, `ruff format --check .` |
-| Unit tests (Python, OS) | `uv run pytest -ra` on Ubuntu with Python 3.10, 3.11, 3.12, 3.13, and on macOS 15 with 3.12 |
-| Wheel and CLI | See the list below |
-| Model integration (SmolLM2-135M) | `SYSTOLIC_DRIFT_RUN_SLOW=1 uv run pytest -m slow`: projection intervention, batch invariance, log-prob conformance on the real model |
-| CI gate | Needs all four jobs. Writes a results table to the run summary and fails unless every job succeeded |
+| Lint and package | `ruff check`, `ruff format --check`, then the wheel checks below |
+| Tests (Python, OS) | `uv run pytest -ra` on Ubuntu with Python 3.10 and 3.13 (oldest and newest supported), and on macOS 15 with 3.12. The 3.13 leg also runs `SYSTOLIC_DRIFT_RUN_SLOW=1 uv run pytest -m slow` on the real model |
+| CI gate | Needs both jobs. Writes a results table to the run summary and fails unless every job succeeded |
 
-The "Wheel and CLI" job:
+After linting, the "Lint and package" job:
 1. Builds the sdist and wheel with `uv build`.
 2. Installs the wheel into a clean venv.
 3. Imports every module from `site-packages`.
@@ -43,29 +41,27 @@ The "Wheel and CLI" job:
 
 ## numerical-regression.yml
 
-The `regression` job is one matrix with `fail-fast: false`. Each shard runs four steps:
+The `regression` job is one matrix of four jobs, one per area, with `fail-fast: false`. Each job runs four steps:
 
-1. **Set up**, with `model-cache` taken from the shard's `model` field.
-2. **Run the experiment** at the pinned model revision, on CPU with an FP32 model, writing to `out/run`.
-3. **Gate** with `scripts/ci/gates/<gate>.sh out/run [arg]` against the committed canonical result.
-4. **Upload** `out/run` as artifact `regression-<id>` (14 days, also on failure).
+1. **Set up**, with the model cache.
+2. **Run its experiments** at the pinned model revision, on CPU with an FP32 model, each writing to `out/<name>`.
+3. **Gate** every output: each line of the entry's `gates` field is `script RESULT_ROOT [arg]`, run as `scripts/ci/gates/<script>`. Every gate runs even after an earlier one fails.
+4. **Upload** `out/` as artifact `regression-<id>` (14 days, also on failure).
 
-| Capability | Shards | Gate | Timeout |
+| Job | Experiments | Gates | Timeout |
 | --- | --- | --- | ---: |
-| Systolic array ablation | 144 configurations | `systolic_ablation.sh` | 30 min |
-| Projection precision impact | layer 0, 15, 29 | `projection_impact.sh LAYER` | 45 min |
-| Batch invariance | CPU | `batch_invariance.sh` | 30 min |
-| Arithmetic format impact | layer 0, 15, 29; matmul study | `arithmetic_impact.sh LAYER`, `arithmetic_study.sh` | 45, 15 min |
-| Selective precision | bf16-accumulation, fp8-promotion, weight-format | `selective_precision.sh FAMILY` | 75 min |
-| Log-prob conformance | CPU paths (7 candidates) | `logprob_conformance.sh` | 30 min |
+| Matmul arithmetic | Systolic ablation (144 configurations), matmul format study | `systolic_ablation.sh`, `arithmetic_study.sh` | 30 min |
+| Projection impact | Precision impact (60 interventions) and format impact (108), layers 0, 15, 29 | `projection_impact.sh`, `arithmetic_impact.sh` | 45 min |
+| Execution paths | Batch invariance (CPU), log-prob conformance (7 CPU candidates) | `batch_invariance.sh`, `logprob_conformance.sh` | 45 min |
+| Selective precision | Mitigation over all 210 projections, 3 families, in one run | `selective_precision.sh FAMILY`, once per family | 120 min |
 
-That is 13 shards. **Regression gate** needs the matrix, lists every shard's conclusion through the Actions API (`permissions: actions: read`), and fails unless the matrix succeeded.
+**Regression gate** needs the matrix, lists every job's conclusion through the Actions API (`permissions: actions: read`), and fails unless the matrix succeeded. Until 2026-12-02 the same experiments ran as 13 parallel shards. Grouping them cut the macOS jobs per run from 13 to 4, at the cost of a longer wall time (the selective-precision job is the longest, about an hour on the runner).
 
-The last green run on `main` is [46743870117](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/46743870117) (commit `f8e0410`, all 13 shards, on its second attempt after a runner shortage).
+The last green run on `main` is [46743870117](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/46743870117) (commit `f8e0410`, then still as 13 shards, on its second attempt after a runner shortage).
 
 ### Runner shortages
 
-GitHub-hosted macOS arm64 capacity is limited. A queued shard can be cancelled with "The job was not acquired by Runner of type hosted even after multiple attempts" before it runs a step, and **Regression gate** then fails with `regression matrix: abandoned` even though nothing failed.
+GitHub-hosted macOS arm64 capacity is limited. A queued job can be cancelled with "The job was not acquired by Runner of type hosted even after multiple attempts" before it runs a step, and **Regression gate** then fails with `regression matrix: abandoned` even though nothing failed.
 
 `retry-runner-shortage.yml` handles this. When a run of `CI`, `Numerical regression` or `Benchmarks` fails, it lists the jobs of that attempt:
 - if every failed job is one that never started (plus the summary gates), it waits 5 minutes and re-runs the failed jobs;
@@ -101,7 +97,7 @@ Every check runs even after an earlier failure, so one run reports everything th
 | `--metric COL=RTOL[:ATOL]` | Pass if `abs(c - r) <= atol + rtol * abs(r)`. `COL=0` is exact |
 | `--ratio COL=FACTOR[:FLOOR]` | Symmetric: with `a = max(abs(r), FLOOR)` and `b = max(abs(c), FLOOR)`, pass if `max(a, b) <= FACTOR * min(a, b)`. Bounds the candidate from below too |
 | `--where COL=V1\|V2` | Restrict to rows whose column takes one of the values (repeatable, AND) |
-| `--require-all` | Every reference row must be present (shards may otherwise cover a subset) |
+| `--require-all` | Every reference row must be present (otherwise the candidate may cover a subset) |
 | `--title` | Heading in the log and the step summary |
 
 `scripts/ci/check_plan_selection.py`, tested in `tests/test_ci_plan_selection.py`, recomputes the sensitivity ranking from a run's `sensitivity.csv`. It then checks that every ranked plan overrides exactly the units that ranking implies.
@@ -135,18 +131,18 @@ The bitwise structure is therefore gated exactly against `results/ci_reference/m
 
 ### When a regression gate fails
 
-1. Open the failing shard's log. Each check prints PASS or FAIL under its own heading, and the run summary repeats them.
+1. Open the failing job's log. Each check prints PASS or FAIL under its own heading, and the run summary repeats them.
 2. Download artifact `regression-<id>` and check its validity gates in `summary.json` first. If they fail, the run is not interpretable. Fix the cause and don't touch tolerances.
 3. If validity passes and only exact structure checks fail on a new runner image, the platform's kernels changed. Record the difference, then re-run.
 4. Replace a runner reference only after two runs on the new image agree bitwise (`systolic-drift diff --rtol 0 --atol 0`). Commit those files and update `PROVENANCE.md`.
 5. Never loosen a bound to make a failure pass without a new calibration measurement recorded in the gate script.
 
-To reproduce a shard locally, copy its `run` command from the matrix, then run the gate:
+To reproduce a job locally, copy its `run` commands from the matrix, then run its gates:
 
 ```bash
 uv run python scripts/run_model_impact.py --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2 \
-    --layers 29 --output-root out/run
-scripts/ci/gates/projection_impact.sh out/run 29
+    --no-figures --output-root out/precision
+scripts/ci/gates/projection_impact.sh out/precision
 ```
 
 ## benchmarks.yml

@@ -1,5 +1,6 @@
-# Fast PR checks: lint, offline unit tests across Python versions and OSes, the wheel and its CLI,
-# and real-model integration tests. "CI gate" is the single required check.
+# Fast PR checks in four jobs: lint and the installed wheel, then the test suite on the oldest and
+# newest supported Python and on Apple Silicon. The newest-Python leg also runs the real-model
+# tests. "CI gate" is the single required check.
 name: CI
 
 on:
@@ -21,9 +22,9 @@ env:
 
 jobs:
   lint:
-    name: Lint and format
+    name: Lint and package
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -33,38 +34,6 @@ jobs:
         run: uv run --only-dev ruff check --output-format github .
       - name: Ruff format
         run: uv run --only-dev ruff format --check .
-
-  test:
-    name: Unit tests (Python ${{ matrix.python }}, ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest]
-        python: ["3.10", "3.11", "3.12", "3.13"]
-        include:
-          # Apple Silicon (arm64) runner, matching the M1 development platform. macos-14 was retired
-          # on 2026-11-02; keep this pinned to a supported image (not macos-latest).
-          - os: macos-15
-            python: "3.12"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          python-version: ${{ matrix.python }}
-      - name: Unit tests (offline, tiny local models)
-        run: uv run pytest -ra --durations=10
-
-  package:
-    name: Wheel and CLI
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          sync: "false"
       - name: Build sdist and wheel
         run: uv build
       - name: Install wheel into a clean environment and import every module
@@ -131,25 +100,38 @@ jobs:
           path: dist/
           retention-days: 7
 
-  integration:
-    name: Model integration (SmolLM2-135M)
-    needs: test
-    runs-on: ubuntu-latest
+  test:
+    name: Tests (Python ${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    env:
-      SYSTOLIC_DRIFT_RUN_SLOW: "1"
-      HF_HUB_DISABLE_TELEMETRY: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest and newest supported Python. The newest also runs the real-model tests.
+          - { os: ubuntu-latest, python: "3.10", slow: false }
+          - { os: ubuntu-latest, python: "3.13", slow: true }
+          # Apple Silicon (arm64), matching the M1 development platform. macos-14 was retired on
+          # 2026-11-02; keep this pinned to a supported image (not macos-latest).
+          - { os: macos-15, python: "3.12", slow: false }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
-          model-cache: "true"
-      - name: Real-model tests (projection intervention, batch invariance, log-prob conformance)
+          python-version: ${{ matrix.python }}
+          model-cache: ${{ matrix.slow }}
+      - name: Unit tests (offline, tiny local models)
+        run: uv run pytest -ra --durations=10
+      - name: Real-model tests (SmolLM2-135M; projection intervention, batch invariance, conformance)
+        if: matrix.slow
+        env:
+          SYSTOLIC_DRIFT_RUN_SLOW: "1"
+          HF_HUB_DISABLE_TELEMETRY: "1"
         run: uv run pytest -m slow -ra
 
   gate:
     name: CI gate
-    needs: [lint, test, package, integration]
+    needs: [lint, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

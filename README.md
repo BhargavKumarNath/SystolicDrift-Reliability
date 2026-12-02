@@ -57,8 +57,8 @@ All results are on SmolLM2-135M, on a MacBook Air M1 with 8 GB. The arithmetic i
 | End-to-end re-runs of every canonical experiment | 1.3x to 8.7x faster, **identical at zero tolerance** |
 | Largest experiment | 210 projections emulated at once. 64 plan evaluations plus 840 single-projection profiles in 32 min |
 | Peak memory | 2.2 GB RSS for the largest canonical run (10-path conformance), on an 8 GB machine |
-| Tests | 542 offline tests, plus 3 on the real model. CI covers Python 3.10 to 3.13 on Ubuntu, and macOS arm64 |
-| Regression CI | 13 shards re-run every committed experiment nightly, and gate it against the canonical result with calibrated tolerances |
+| Tests | 542 offline tests, plus 3 on the real model. CI tests Python 3.10 and 3.13 on Ubuntu, and 3.12 on macOS arm64 |
+| Regression CI | 4 jobs re-run every committed experiment nightly and on every code change, and gate it against the canonical result with calibrated tolerances |
 
 ## Architecture
 
@@ -81,7 +81,7 @@ flowchart TB
 
     subgraph outputs["④ Outputs"]
         direction LR
-        results["Result directory<br/>manifest · CSVs · report"] --> ci["Nightly CI · 13 shards<br/>reproduce, then gate"]
+        results["Result directory<br/>manifest · CSVs · report"] --> ci["Nightly CI · 4 jobs<br/>reproduce, then gate"]
     end
 
     runtime <-->|"x, W as FP32  ⇄  emulated y"| core
@@ -169,7 +169,7 @@ Time and memory per command are in [docs/getting-started.md](docs/getting-starte
 | [docs/python-api.md](docs/python-api.md) | Scripting experiments, using the Core directly |
 | [docs/architecture.md](docs/architecture.md) | Layers, data flow, simulator and emulator design, hook contract, what is not implemented |
 | [docs/results-format.md](docs/results-format.md) | Result directories, manifests, CSV columns |
-| [docs/ci.md](docs/ci.md) | Workflows, regression shards, gate scripts, how tolerances were calibrated |
+| [docs/ci.md](docs/ci.md) | Workflows, regression jobs, gate scripts, how tolerances were calibrated |
 | [docs/development.md](docs/development.md) | Tests, adding a capability, regenerating results |
 | [docs/methods/](docs/README.md#methods), [docs/findings/](docs/README.md#findings) | Each experiment's procedure and measured results |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
