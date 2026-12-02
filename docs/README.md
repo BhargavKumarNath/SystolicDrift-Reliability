@@ -12,6 +12,7 @@ Docs are split into three groups:
 | Doc | Covers | Read it when |
 | --- | --- | --- |
 | [getting-started.md](getting-started.md) | Install, first offline run, first model run, time and memory per experiment | You are setting up the project |
+| [bring-your-own-model.md](bring-your-own-model.md) | Supported architectures, every model command on a local checkpoint or Hub id, custom prompts, memory and time, troubleshooting | You want to run on your own model |
 | [cli-reference.md](cli-reference.md) | Every `systolic-drift` subcommand, its options, defaults and exit codes | You are running experiments |
 | [python-api.md](python-api.md) | Importable entry points with runnable examples | You are scripting experiments or embedding the Core |
 | [architecture.md](architecture.md) | Module layers, data flow, simulator and emulator design, intervention contract, what is not implemented | You are changing the code |
@@ -51,5 +52,12 @@ Each findings doc reports one canonical run of SmolLM2-135M, made on an Apple M1
 | [findings/selective-precision.md](findings/selective-precision.md) | `results/mitigation/experiment_20261129T081501Z_cbab3aae` |
 | [findings/logprob-conformance.md](findings/logprob-conformance.md) | `results/conformance/experiment_20261129T111645Z_fe110df5` |
 | [findings/performance.md](findings/performance.md) | `results/benchmarks/core_m1.json`, `results/benchmarks/v1_0_reproduction.json` |
+
+## Samples
+
+| Sample | What it is |
+| --- | --- |
+| [samples/conformance-report.html](samples/conformance-report.html) | The canonical conformance result rendered by `systolic-drift report` as one self-contained HTML file |
+| [`../results/demo/`](../results/demo/) | A committed `systolic-drift demo --html` result (random-weight model; demonstrates the method, not a finding) |
 
 Version history is in [`../CHANGELOG.md`](../CHANGELOG.md).

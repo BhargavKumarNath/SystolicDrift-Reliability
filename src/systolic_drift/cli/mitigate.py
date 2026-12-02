@@ -21,6 +21,7 @@ from systolic_drift.cli._common import (
     DEFAULT_RESULTS_DIR,
     add_model_args,
     add_run_args,
+    announce_outputs,
     int_list,
     invocation,
     packaged_prompts,
@@ -193,7 +194,7 @@ def run(
             f"  {s['family']:>18} {s['budget']:>8}: {s['plan_id']} "
             f"(held-out ok: {s.get('holdout_satisfied')})"
         )
-    print(f"Results: {out_dir}")
+    announce_outputs(out_dir, args.html)
     return (0 if not results["skipped"] else 1), out_dir
 
 

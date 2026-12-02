@@ -30,7 +30,14 @@ ANALYSIS = (
     "systolic_drift.invariance",
     "systolic_drift.pareto",
 )
-LIGHT_CLI = ("systolic_drift.cli", "systolic_drift.cli.simulate")
+# The HTML report renders committed results, so it must work without the model stack too.
+LIGHT_CLI = (
+    "systolic_drift.cli",
+    "systolic_drift.cli.simulate",
+    "systolic_drift.cli.report",
+    "systolic_drift.cli.demo",
+    "systolic_drift.html_report",
+)
 HEAVY = ("torch", "transformers", "matplotlib")
 
 

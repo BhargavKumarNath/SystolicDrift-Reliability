@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systolic-drift"
-version = "1.0.1"
+version = "1.1.0"
 description = "Numerical reliability and diagnostics for LLM execution: systolic-array arithmetic simulation, block-scaled formats (MXFP4, MXFP8, NVFP4), paper-derived accumulator models, model-level numerical impact, batch-invariance analysis, cost/accuracy mitigation studies and log-probability conformance audits"
 readme = "README.md"
 license = "MIT"

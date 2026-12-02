@@ -18,7 +18,7 @@ CI runs `ruff format --check`, so unformatted code fails the "Lint and package" 
 
 ## Tests
 
-`uv run pytest` runs the offline suite: 542 tests pass and 3 are skipped. Tests use tiny Llama models built in memory, so they need no download.
+`uv run pytest` runs the offline suite: 567 tests pass and 3 are skipped. Tests use tiny Llama models built in memory, so they need no download.
 
 The three skipped tests are marked `slow`, and load SmolLM2-135M:
 

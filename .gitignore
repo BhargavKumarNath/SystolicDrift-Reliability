@@ -33,3 +33,7 @@ htmlcov/
 
 # Local-only planning, status notes and archived write-ups
 notes/
+
+# Default outputs of the CLI and of scripts/make_tiny_checkpoint.py
+systolic-drift-results/
+tiny-llama/

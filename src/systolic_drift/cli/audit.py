@@ -30,6 +30,8 @@ from pathlib import Path
 from systolic_drift.cli._common import (
     DEFAULT_MODEL_ID,
     DEFAULT_RESULTS_DIR,
+    add_html_arg,
+    announce_outputs,
     invocation,
     packaged_prompts,
     torch_determinism,
@@ -115,6 +117,7 @@ def add_arguments(p: argparse.ArgumentParser, output_root: Path) -> None:
     p.add_argument("--store-prompt-text", action="store_true")
     p.add_argument("--no-figures", action="store_true")
     p.add_argument("--output-root", type=Path, default=output_root)
+    add_html_arg(p)
 
 
 def run(
@@ -214,7 +217,7 @@ def run(
             f"ratio [{t['ratio_min']:.6f}, {t['ratio_max']:.6f}]"
         )
     print(f"Completed in {elapsed:.1f}s")
-    print(f"Results: {out_dir}")
+    announce_outputs(out_dir, args.html)
     return (0 if all(c["valid"] for c in results["comparisons"]) else 1), out_dir
 
 

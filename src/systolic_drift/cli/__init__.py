@@ -1,4 +1,4 @@
-"""``systolic-drift`` command-line interface (v1.0).
+"""``systolic-drift`` command-line interface (v1.1).
 
 Each command is a thin layer over the Python API: it parses arguments, calls the experiment
 runner and writes a self-contained result directory. The same modules back the historical
@@ -18,8 +18,10 @@ from systolic_drift.cli import (
     audit,
     batch_audit,
     configs,
+    demo,
     impact,
     mitigate,
+    report,
     reproduce,
     simulate,
     study,
@@ -61,6 +63,7 @@ def _experiment(module: ModuleType, subdir: str) -> Command:
 
 
 COMMANDS: dict[str, Command] = {
+    demo.NAME: _experiment(demo, "demo"),
     simulate.NAME: Command(
         simulate.SUMMARY, simulate.__doc__, simulate.add_arguments, simulate.run
     ),
@@ -77,6 +80,9 @@ COMMANDS: dict[str, Command] = {
     ),
     configs.NAME: Command(
         configs.SUMMARY, configs.__doc__, configs.add_arguments, configs.run
+    ),
+    report.NAME: Command(
+        report.SUMMARY, report.__doc__, report.add_arguments, report.run
     ),
     reproduce.NAME: Command(
         reproduce.SUMMARY,

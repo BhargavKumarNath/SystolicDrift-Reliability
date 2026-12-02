@@ -21,7 +21,11 @@ from pathlib import Path
 
 import numpy as np
 
-from systolic_drift.cli._common import DEFAULT_RESULTS_DIR
+from systolic_drift.cli._common import (
+    DEFAULT_RESULTS_DIR,
+    add_html_arg,
+    announce_outputs,
+)
 
 NAME = "study"
 SUMMARY = "v0.4 seeded matmul study of formats, accumulators and K-tile interaction"
@@ -31,6 +35,7 @@ def add_arguments(p: argparse.ArgumentParser, output_root: Path) -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--output-root", type=Path, default=output_root)
     p.add_argument("--no-figures", action="store_true")
+    add_html_arg(p)
 
 
 def run(
@@ -74,7 +79,8 @@ def run(
         command=shown,
         make_figures=not args.no_figures,
     )
-    print(f"{len(rows)} rows in {elapsed:.1f}s -> {out}")
+    print(f"{len(rows)} rows in {elapsed:.1f}s")
+    announce_outputs(out, args.html)
     return 0, out
 
 
