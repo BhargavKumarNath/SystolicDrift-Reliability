@@ -1,0 +1,60 @@
+# Re-run jobs that never started because GitHub had no hosted runner for them.
+#
+# macOS arm64 capacity is limited. A queued job can be cancelled with "The job was not acquired
+# by Runner of type hosted even after multiple attempts" before it runs a single step, and the
+# summary gate then fails on a run that has no real failure. This workflow re-runs the failed
+# jobs of such a run, but only when every failure is of that kind: a job that started and
+# failed is never retried, and the gates stay strict.
+name: Retry runner shortages
+
+on:
+  workflow_run:
+    workflows: [CI, Numerical regression, Benchmarks]
+    types: [completed]
+
+permissions:
+  actions: write # list jobs and re-run them
+
+jobs:
+  retry:
+    name: Re-run jobs that never got a runner
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Re-run when the only failures are jobs that never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[]' | jq -s . > jobs.json
+          bad='["failure", "cancelled", "timed_out"]'
+          # Never started: failed or cancelled without executing a step.
+          unstarted=$(jq -r --argjson bad "$bad" \
+            '.[] | select((.conclusion as $c | $bad | index($c)) and ((.steps // []) | length == 0)) | .name' jobs.json)
+          # Started and failed, excluding the summary gates that only fail because of the above.
+          real=$(jq -r --argjson bad "$bad" \
+            '.[] | select((.conclusion as $c | $bad | index($c)) and ((.steps // []) | length > 0) and (.name | test(" gate$") | not)) | .name' jobs.json)
+          {
+            echo "## $WORKFLOW run $RUN_ID, attempt $ATTEMPT"
+            echo
+            echo "Jobs that never started:"
+            echo "${unstarted:-none}" | sed 's/^/- /'
+            echo
+            echo "Jobs that started and failed:"
+            echo "${real:-none}" | sed 's/^/- /'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$unstarted" ]]; then
+            echo "No runner shortage: nothing to re-run."
+            exit 0
+          fi
+          if [[ -n "$real" ]]; then
+            echo "A job started and failed: not re-running. Fix it, then re-run manually."
+            exit 0
+          fi
+          sleep 300 # give hosted capacity a few minutes to recover
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
+          echo "Re-ran the failed jobs of run $RUN_ID." | tee -a "$GITHUB_STEP_SUMMARY"

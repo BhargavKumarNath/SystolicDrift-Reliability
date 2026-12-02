@@ -1,6 +1,6 @@
 # Continuous integration
 
-Three workflows live in `.github/workflows/`. Each job is named after the capability it protects.
+Four workflows live in `.github/workflows/`. Each job is named after the capability it protects.
 
 Each gating workflow ends in a single summary job, **CI gate** or **Regression gate**. Set those two as required checks in branch protection, rather than the individual jobs.
 
@@ -9,12 +9,13 @@ Each gating workflow ends in a single summary job, **CI gate** or **Regression g
 | `ci.yml` | Every push to `main`, every PR, manual | yes | Ubuntu, plus macOS 15 arm64 for one test leg |
 | `numerical-regression.yml` | Push to `main` touching `src/`, `scripts/`, `results/`, `pyproject.toml`, `uv.lock`, `.github/actions/` or the workflow; nightly 03:17 UTC; manual | yes | macOS 15 arm64 |
 | `benchmarks.yml` | Weekly (Monday 04:41 UTC), manual | no | macOS 15 arm64, Ubuntu |
+| `retry-runner-shortage.yml` | A failed run of any of the three above | no | Ubuntu |
 
 Every workflow sets `UV_LOCKED=1`, so any `uv` command fails if `uv.lock` is out of date with `pyproject.toml`.
 
 ## Shared setup
 
-Every job runs `actions/checkout@v4`, then the composite action `.github/actions/setup`:
+Every job runs `actions/checkout@v7`, then the composite action `.github/actions/setup`:
 
 | Input | Default | Effect |
 | --- | --- | --- |
@@ -60,7 +61,18 @@ The `regression` job is one matrix with `fail-fast: false`. Each shard runs four
 
 That is 13 shards. **Regression gate** needs the matrix, lists every shard's conclusion through the Actions API (`permissions: actions: read`), and fails unless the matrix succeeded.
 
-The last green run on `main` is [46273445832](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/46273445832) (commit `c3c4a1b`, all 13 shards).
+The last green run on `main` is [46743870117](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/46743870117) (commit `f8e0410`, all 13 shards, on its second attempt after a runner shortage).
+
+### Runner shortages
+
+GitHub-hosted macOS arm64 capacity is limited. A queued shard can be cancelled with "The job was not acquired by Runner of type hosted even after multiple attempts" before it runs a step, and **Regression gate** then fails with `regression matrix: abandoned` even though nothing failed.
+
+`retry-runner-shortage.yml` handles this. When a run of `CI`, `Numerical regression` or `Benchmarks` fails, it lists the jobs of that attempt:
+- if every failed job is one that never started (plus the summary gates), it waits 5 minutes and re-runs the failed jobs;
+- if any job started and failed, it does nothing, so real regressions are never retried;
+- it stops after attempt 2.
+
+The re-run is made with `GITHUB_TOKEN`, which does not trigger further workflow runs, so a second shortage on the re-run needs a manual `gh run rerun <id> --failed`.
 
 ### Gate scripts
 

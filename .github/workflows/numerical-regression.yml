@@ -178,7 +178,7 @@ jobs:
               --candidate emu_bf16_bf16acc_chunk16:emulate=bf16_bf16acc_chunk16_rne
               --no-figures --output-root out/run
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           model-cache: ${{ matrix.model }}
@@ -188,7 +188,7 @@ jobs:
         run: scripts/ci/gates/${{ matrix.gate }}.sh out/run ${{ matrix.arg }}
       - name: Upload outputs (wall-clock columns are reported, never gated)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: regression-${{ matrix.id }}
           path: out/run

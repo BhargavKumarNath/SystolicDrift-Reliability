@@ -20,13 +20,13 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: astral-sh/setup-uv@v6
+    - uses: astral-sh/setup-uv@v10.4.1 # exact tag: setup-uv publishes no major tags since v8
       with:
         enable-cache: true
         python-version: ${{ inputs.python-version }}
     - name: Cache Hugging Face model (SmolLM2-135M @ 93efa2f0)
       if: inputs.model-cache == 'true'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.cache/huggingface
         key: hf-smollm2-135m-93efa2f0

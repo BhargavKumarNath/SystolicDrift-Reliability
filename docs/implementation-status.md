@@ -48,7 +48,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run pytest        # 542 passed, 3 skipped
 ```
 
-On GitHub, `CI` passes on the head commit. The 13-shard `Numerical regression` workflow passed on `c3c4a1b` (run 46273445832), the commit that introduced the capability-named workflows. See [ci.md](ci.md) for the shards, gate scripts and tolerances.
+On GitHub, `CI` passes on the head commit. The 13-shard `Numerical regression` workflow passed on `f8e0410` (v1.0.1, run 46743870117, second attempt after a macOS runner shortage). See [ci.md](ci.md) for the shards, gate scripts and tolerances.
 
 ## Known limitations
 

@@ -2,6 +2,12 @@
 
 Each release adds one capability, and its canonical result is committed under `results/`. Methods and findings live in [`docs/`](docs/README.md).
 
+## Unreleased
+
+- **CI:** GitHub Actions moved to Node 24 versions (`actions/checkout@v7`, `actions/cache@v6`, `actions/upload-artifact@v7`, `astral-sh/setup-uv@v10.4.1`).
+- **CI:** new `retry-runner-shortage.yml` re-runs a failed run when its only failures are jobs that never got a macOS runner. Runs with a real failure are not retried.
+- **Docs:** last green regression run updated to `46743870117` on `f8e0410`.
+
 ## 1.0.1 (2026-12-01)
 
 No numerical behaviour changed.
