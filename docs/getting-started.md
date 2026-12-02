@@ -13,7 +13,7 @@
 git clone https://github.com/BhargavKumarNath/SystolicDrift-Reliability
 cd SystolicDrift-Reliability
 uv sync                          # .venv with locked runtime and dev dependencies
-uv run systolic-drift --version  # systolic-drift 1.0.1
+uv run systolic-drift --version  # systolic-drift 1.1.0
 ```
 
 `uv run python -m systolic_drift` is equivalent to `uv run systolic-drift`.
@@ -27,9 +27,19 @@ uv run pytest                                  # offline, tiny local models
 SYSTOLIC_DRIFT_RUN_SLOW=1 uv run pytest -m slow  # 3 tests that load SmolLM2-135M
 ```
 
-The offline suite collects 545 tests. 542 pass, and the 3 slow tests are skipped unless `SYSTOLIC_DRIFT_RUN_SLOW=1` is set.
+The offline suite collects 570 tests. 567 pass, and the 3 slow tests are skipped unless `SYSTOLIC_DRIFT_RUN_SLOW=1` is set.
 
-## First run, offline
+## First run, no download
+
+`demo` builds a small random-weight Llama (4 layers, hidden size 128) and a byte-level tokenizer in memory and runs four experiments with the same code as the full commands: an execution-path audit, a batch-invariance check, a format ladder (BF16, FP8, MXFP8, MXFP4, NVFP4) and a selective-precision search:
+
+```bash
+uv run systolic-drift demo --html
+```
+
+It takes about 16 s and 0.4 GB peak RSS on an M1 CPU, and writes `./systolic-drift-results/demo/experiment_<UTC time>_<hash>/` with one subdirectory per experiment, a compact `report.md` and, with `--html`, a self-contained `report.html`. The weights are random, so the numbers demonstrate the method and are not findings about real LLMs. A committed sample is in `results/demo/`.
+
+## First run, one matmul
 
 This runs one matmul on a simulated 16x16 weight-stationary array, with FP8 E4M3 operands and BF16 accumulation:
 
@@ -55,7 +65,9 @@ uv run systolic-drift audit --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2 
     --candidate decode:prefill=1 --candidate bf16:dtype=bfloat16
 ```
 
-Results go to `./systolic-drift-results/experiment_<UTC time>_<hash>/` unless `--output-root` is given. Start with `report.md` in that directory. [results-format.md](results-format.md) describes every file.
+Results go to `./systolic-drift-results/conformance/experiment_<UTC time>_<hash>/` unless `--output-root` is given. Start with `report.md` in that directory, or pass `--html` (or run `systolic-drift report <dir>` later) for a single self-contained `report.html`. [results-format.md](results-format.md) describes every file.
+
+To run this on your own Llama-family checkpoint, pass `--model <local dir or Hub id>`. [bring-your-own-model.md](bring-your-own-model.md) covers supported architectures, custom prompts and troubleshooting.
 
 Pin `--revision` to a commit when results must be reproducible. Without it the Hub's current `main` is used, and the resolved commit is recorded in `manifest.json`.
 
@@ -65,6 +77,7 @@ These are the canonical runs on an Apple M1 (8 GB, CPU, FP32 model). Times are v
 
 | Command | Default workload | Wall time | Peak memory |
 | --- | --- | ---: | ---: |
+| `demo` | Random-weight 4-layer model; audit, batch-audit, 5-format ladder, 15-plan mitigate | 16 s (v1.1, measured 2026-12-02) | 0.4 GB |
 | `simulate` | One 16 x 256 x 256 matmul | under 1 s | small |
 | `study` | 138-row matmul study, no model | about 1.5 s | small |
 | `ablation --source huggingface` | 144 configurations on two middle-layer (15) projections | 3.7 s | not recorded |
@@ -104,6 +117,7 @@ Raw prompt text is written to disk only with `--store-prompt-text`. Token ids ar
 
 ## Next
 
+- [bring-your-own-model.md](bring-your-own-model.md) to run on your own checkpoint.
 - [cli-reference.md](cli-reference.md) for every option.
 - [methods/](README.md#methods) for what each experiment measures.
 - [development.md](development.md) before changing code.

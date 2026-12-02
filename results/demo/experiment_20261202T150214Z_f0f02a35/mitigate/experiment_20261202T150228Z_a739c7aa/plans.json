@@ -1,0 +1,2352 @@
+{
+  "kl_direction": "KL(P_baseline || P_plan), nats, float64 log-softmax",
+  "determinism_check": {
+    "atol": 0.0,
+    "passed": true,
+    "logits_max_abs_diff": 0.0,
+    "hidden_max_abs_diff": 0.0
+  },
+  "holdout_determinism_check": {
+    "atol": 0.0,
+    "passed": true,
+    "logits_max_abs_diff": 0.0,
+    "hidden_max_abs_diff": 0.0
+  },
+  "control_check": {
+    "atol": 0.0,
+    "passed": true,
+    "logits_max_abs_diff": 0.0,
+    "hidden_max_abs_diff": 0.0,
+    "replay_bitwise_exact": true,
+    "num_units": 28
+  },
+  "repeat_check": {
+    "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+    "prompt_id": "factual_capitals",
+    "tolerance": 0.0,
+    "logits_max_abs_diff": 0.0,
+    "hidden_max_abs_diff": 0.0,
+    "passed": true
+  },
+  "dropped_ks": {
+    "bf16-accumulation.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne": [
+      32,
+      64,
+      128
+    ],
+    "bf16-accumulation.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne": [
+      32
+    ]
+  },
+  "plans": [
+    {
+      "plan_id": "reference.uniform.fp32_fp64acc",
+      "prompt_set": "calibration",
+      "family": "reference",
+      "kind": "noise_floor",
+      "sweep": null,
+      "k": null,
+      "base_config": "fp32_fp64acc",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 1.1196184966768583e-06,
+        "logit_max_abs_error": 7.3909759521484375e-06,
+        "kl_mean": 8.552126097878858e-13,
+        "kl_max": 2.0018892146380575e-12,
+        "greedy_flip_count": 0,
+        "greedy_flip_rate": 0.0,
+        "top5_overlap_mean": 1.0,
+        "top5_overlap_min": 1.0,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": null,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": null,
+        "code_fibonacci": null,
+        "science_boiling": null,
+        "narrative_village": null
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 16777216,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 4001366016,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 18874368,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 32.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 53.0,
+        "acc_state_bits_per_output": 64.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "quantization": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "injected": {
+          "median": 2.0636969258200625e-07,
+          "max": 3.0383259290466625e-07
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 2.0636969258200625e-07,
+          "max": 3.0383259290466625e-07
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.020062125000549713,
+        "emulator_total": 0.003354334005052806,
+        "forward_total": 0.012077250000402273,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "uniform",
+      "sweep": null,
+      "k": null,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.0710798293678346,
+        "logit_max_abs_error": 0.49702566862106323,
+        "kl_mean": 0.003333079281667109,
+        "kl_max": 0.011119487678621684,
+        "greedy_flip_count": 17,
+        "greedy_flip_rate": 0.1328125,
+        "top5_overlap_mean": 0.9078125000000001,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.22625231742858887,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 1,
+        "code_fibonacci": 20,
+        "science_boiling": 4,
+        "narrative_village": 5
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 603979776,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 8.0,
+        "acc_state_bits_per_output": 16.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.013613436480279552,
+          "max": 0.019071341317457052
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 0.013613436480279552,
+          "max": 0.019071341317457052
+        },
+        "quantization": {
+          "median": 0.0023480770870457192,
+          "max": 0.0024475613846512458
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.0023480770870457192,
+          "max": 0.0024475613846512458
+        },
+        "injected": {
+          "median": 0.013836010367081646,
+          "max": 0.019153633328739893
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 0.013836010367081646,
+          "max": 0.019153633328739893
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.331500084000254,
+        "emulator_total": 0.3096059579966095,
+        "forward_total": 0.32326733200170565,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_chunk16_rne",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "uniform",
+      "sweep": null,
+      "k": null,
+      "base_config": "bf16_bf16acc_chunk16_rne",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.032902624266442054,
+        "logit_max_abs_error": 0.20311033725738525,
+        "kl_mean": 0.0007060500759878772,
+        "kl_max": 0.0018890281893592107,
+        "greedy_flip_count": 7,
+        "greedy_flip_rate": 0.0546875,
+        "top5_overlap_mean": 0.95625,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.07503128051757812,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 29,
+        "code_fibonacci": 21,
+        "science_boiling": 21,
+        "narrative_village": 9
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 80216064,
+        "total_acc_add_bits": 641728512,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 8.5,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.006459706460755532,
+          "max": 0.00735911099759651
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 0.006459706460755532,
+          "max": 0.00735911099759651
+        },
+        "quantization": {
+          "median": 0.002343813139329983,
+          "max": 0.002451695595288846
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.002343813139329983,
+          "max": 0.002451695595288846
+        },
+        "injected": {
+          "median": 0.0068657628981503155,
+          "max": 0.007712548400991084
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 0.0068657628981503155,
+          "max": 0.007712548400991084
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.3738632080003299,
+        "emulator_total": 0.3500024589966415,
+        "forward_total": 0.36484199999904376,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_kahan",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "uniform",
+      "sweep": null,
+      "k": null,
+      "base_config": "bf16_bf16acc_seq_kahan",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.01770677150461041,
+        "logit_max_abs_error": 0.12003612518310547,
+        "kl_mean": 0.0002089911957437183,
+        "kl_max": 0.0007295018737063837,
+        "greedy_flip_count": 2,
+        "greedy_flip_rate": 0.015625,
+        "top5_overlap_mean": 0.9750000000000001,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.02874016761779785,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": null,
+        "code_fibonacci": 17,
+        "science_boiling": null,
+        "narrative_village": 5
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 301989888,
+        "total_acc_add_bits": 2415919104,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 32.0,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.0028385091753548187,
+          "max": 0.0029440229821461046
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 0.0028385091753548187,
+          "max": 0.0029440229821461046
+        },
+        "quantization": {
+          "median": 0.0023380578779621714,
+          "max": 0.0024423736379367523
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.0023380578779621714,
+          "max": 0.0024423736379367523
+        },
+        "injected": {
+          "median": 0.0036901805218686064,
+          "max": 0.003785080666881578
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 0.0036901805218686064,
+          "max": 0.003785080666881578
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.711841249999452,
+        "emulator_total": 0.685298379004962,
+        "forward_total": 0.7031588319996445,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "uniform",
+      "sweep": null,
+      "k": null,
+      "base_config": "bf16_fp32acc_seq_rne",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.011279335235697859,
+        "logit_max_abs_error": 0.07053649425506592,
+        "kl_mean": 8.333391013425471e-05,
+        "kl_max": 0.00024063841248435092,
+        "greedy_flip_count": 2,
+        "greedy_flip_rate": 0.015625,
+        "top5_overlap_mean": 0.98125,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.026762962341308594,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 19,
+        "code_fibonacci": null,
+        "science_boiling": null,
+        "narrative_village": 30
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 1811939328,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 24.0,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 7.446289980022969e-08,
+          "max": 1.6619585781866184e-07
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 7.446289980022969e-08,
+          "max": 1.6619585781866184e-07
+        },
+        "quantization": {
+          "median": 0.002352775753529681,
+          "max": 0.0024539257802491
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.002352775753529681,
+          "max": 0.0024539257802491
+        },
+        "injected": {
+          "median": 0.0023527736984708504,
+          "max": 0.002453926942413077
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 0.0023527736984708504,
+          "max": 0.002453926942413077
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.10316512499957753,
+        "emulator_total": 0.0794461709983807,
+        "forward_total": 0.09452995900028327,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp64acc",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "uniform",
+      "sweep": null,
+      "k": null,
+      "base_config": "bf16_fp64acc",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.011305745036262787,
+        "logit_max_abs_error": 0.06843329966068268,
+        "kl_mean": 8.365312966005872e-05,
+        "kl_max": 0.00024011643017671463,
+        "greedy_flip_count": 2,
+        "greedy_flip_rate": 0.015625,
+        "top5_overlap_mean": 0.9828125000000001,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.026762962341308594,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 19,
+        "code_fibonacci": null,
+        "science_boiling": null,
+        "narrative_village": 30
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 4001366016,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 53.0,
+        "acc_state_bits_per_output": 64.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "quantization": {
+          "median": 0.0023574262196277675,
+          "max": 0.0024556439551052167
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.0023574262196277675,
+          "max": 0.0024556439551052167
+        },
+        "injected": {
+          "median": 0.00235742658504737,
+          "max": 0.0024556445138308775
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 0.00235742658504737,
+          "max": 0.0024556445138308775
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.029811791000611265,
+        "emulator_total": 0.006896706001498387,
+        "forward_total": 0.021181999999498657,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 1,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 1,
+      "overridden_units": [
+        "L0.v_proj"
+      ],
+      "overridden_units_digest": "9dbec243bbb6ffdd",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.0644298248078806,
+        "logit_max_abs_error": 0.39651843905448914,
+        "kl_mean": 0.0027693121150019935,
+        "kl_max": 0.007251509503158256,
+        "greedy_flip_count": 13,
+        "greedy_flip_rate": 0.1015625,
+        "top5_overlap_mean": 0.9296875,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.13264966011047363,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 11,
+        "code_fibonacci": 17,
+        "science_boiling": 8,
+        "narrative_village": 5
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 620756992,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 8.222222222222221,
+        "acc_state_bits_per_output": 16.25,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.013888888888888888
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.01362663460970647,
+          "max": 0.018940169889125207
+        },
+        "accumulation_overridden": {
+          "median": 7.734777322346183e-08,
+          "max": 7.734777322346183e-08
+        },
+        "accumulation_base": {
+          "median": 0.01363985847144634,
+          "max": 0.018940169889125207
+        },
+        "quantization": {
+          "median": 0.0023531538747481526,
+          "max": 0.002456746659363944
+        },
+        "quantization_overridden": {
+          "median": 0.0021704879593155858,
+          "max": 0.0021704879593155858
+        },
+        "quantization_base": {
+          "median": 0.0023543371035487605,
+          "max": 0.002456746659363944
+        },
+        "injected": {
+          "median": 0.013826082271804003,
+          "max": 0.019076170963851988
+        },
+        "injected_overridden": {
+          "median": 0.002170490576576247,
+          "max": 0.002170490576576247
+        },
+        "injected_base": {
+          "median": 0.013829269713246056,
+          "max": 0.019076170963851988
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.3498289580002165,
+        "emulator_total": 0.31929212900286075,
+        "forward_total": 0.3409730839994154,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 2,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 2,
+      "overridden_units": [
+        "L0.v_proj",
+        "L0.o_proj"
+      ],
+      "overridden_units_digest": "925cc7b83576cb27",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.05788988833713139,
+        "logit_max_abs_error": 0.36283719539642334,
+        "kl_mean": 0.0021743982739883968,
+        "kl_max": 0.005467035485671471,
+        "greedy_flip_count": 11,
+        "greedy_flip_rate": 0.0859375,
+        "top5_overlap_mean": 0.9296875,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.13396596908569336,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 15,
+        "code_fibonacci": 25,
+        "science_boiling": 8,
+        "narrative_village": 5
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 654311424,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 8.666666666666666,
+        "acc_state_bits_per_output": 16.75,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.041666666666666664
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.013530685898793093,
+          "max": 0.01896459951578227
+        },
+        "accumulation_overridden": {
+          "median": 7.630894753723313e-08,
+          "max": 7.734777322346183e-08
+        },
+        "accumulation_base": {
+          "median": 0.013568869093888013,
+          "max": 0.01896459951578227
+        },
+        "quantization": {
+          "median": 0.0023541459740846742,
+          "max": 0.0024464660293814357
+        },
+        "quantization_overridden": {
+          "median": 0.0022957818283348905,
+          "max": 0.002421075697354195
+        },
+        "quantization_base": {
+          "median": 0.0023541459740846742,
+          "max": 0.0024464660293814357
+        },
+        "injected": {
+          "median": 0.013749574093909683,
+          "max": 0.01908741346057764
+        },
+        "injected_overridden": {
+          "median": 0.0022957834805091316,
+          "max": 0.002421076384442016
+        },
+        "injected_base": {
+          "median": 0.013786895524786055,
+          "max": 0.01908741346057764
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.3442588750003779,
+        "emulator_total": 0.3139398779912881,
+        "forward_total": 0.33502395899995463,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most4",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 4,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 4,
+      "overridden_units": [
+        "L0.k_proj",
+        "L0.v_proj",
+        "L0.o_proj",
+        "L0.down_proj"
+      ],
+      "overridden_units_digest": "bc2ced28fa9c6c1d",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.047261282853826074,
+        "logit_max_abs_error": 0.27137452363967896,
+        "kl_mean": 0.0014677502812924978,
+        "kl_max": 0.0033535064837829243,
+        "greedy_flip_count": 9,
+        "greedy_flip_rate": 0.0703125,
+        "top5_overlap_mean": 0.9359375000000001,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.09628963470458984,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 16,
+        "code_fibonacci": 17,
+        "science_boiling": null,
+        "narrative_village": 18
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 738197504,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 9.777777777777779,
+        "acc_state_bits_per_output": 17.5,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.1111111111111111
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.013532449795580735,
+          "max": 0.01895106133476194
+        },
+        "accumulation_overridden": {
+          "median": 7.697577869371808e-08,
+          "max": 1.4703681258574057e-07
+        },
+        "accumulation_base": {
+          "median": 0.013548239755682305,
+          "max": 0.01895106133476194
+        },
+        "quantization": {
+          "median": 0.0023479417165764597,
+          "max": 0.0024484553794570426
+        },
+        "quantization_overridden": {
+          "median": 0.0023852630431292496,
+          "max": 0.002431900225876118
+        },
+        "quantization_base": {
+          "median": 0.0023474608464124276,
+          "max": 0.0024484553794570426
+        },
+        "injected": {
+          "median": 0.013733799745925049,
+          "max": 0.019089654797381825
+        },
+        "injected_overridden": {
+          "median": 0.0023852604722031734,
+          "max": 0.002431899100816442
+        },
+        "injected_base": {
+          "median": 0.013752032468716147,
+          "max": 0.019089654797381825
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.31997416699960013,
+        "emulator_total": 0.29164483200111135,
+        "forward_total": 0.3106357090018719,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 8,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 8,
+      "overridden_units": [
+        "L0.q_proj",
+        "L0.k_proj",
+        "L0.v_proj",
+        "L0.o_proj",
+        "L0.gate_proj",
+        "L0.up_proj",
+        "L0.down_proj",
+        "L1.down_proj"
+      ],
+      "overridden_units_digest": "0ea6c4db30404264",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.031355052637369804,
+        "logit_max_abs_error": 0.1863574981689453,
+        "kl_mean": 0.0006475561886905597,
+        "kl_max": 0.0015785212510462986,
+        "greedy_flip_count": 4,
+        "greedy_flip_rate": 0.03125,
+        "top5_overlap_mean": 0.95,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.04903078079223633,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 30,
+        "code_fibonacci": null,
+        "science_boiling": null,
+        "narrative_village": 9
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 973078528,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 12.88888888888889,
+        "acc_state_bits_per_output": 20.5,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.3055555555555556
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.013451440200886764,
+          "max": 0.018343809894098426
+        },
+        "accumulation_overridden": {
+          "median": 7.487626723140446e-08,
+          "max": 1.699012128181411e-07
+        },
+        "accumulation_base": {
+          "median": 0.01353834050246394,
+          "max": 0.018343809894098426
+        },
+        "quantization": {
+          "median": 0.002345270922368952,
+          "max": 0.00244644079475722
+        },
+        "quantization_overridden": {
+          "median": 0.002336556008113803,
+          "max": 0.0024381654209999696
+        },
+        "quantization_base": {
+          "median": 0.002347603691213959,
+          "max": 0.00244644079475722
+        },
+        "injected": {
+          "median": 0.013641726129115475,
+          "max": 0.01847075362640706
+        },
+        "injected_overridden": {
+          "median": 0.002336554151408019,
+          "max": 0.002438164035048528
+        },
+        "injected_base": {
+          "median": 0.013750651619993497,
+          "max": 0.01847075362640706
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.2793422079994343,
+        "emulator_total": 0.25018682799418457,
+        "forward_total": 0.2700455829999555,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 16,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 16,
+      "overridden_units": [
+        "L0.q_proj",
+        "L0.k_proj",
+        "L0.v_proj",
+        "L0.o_proj",
+        "L0.gate_proj",
+        "L0.up_proj",
+        "L0.down_proj",
+        "L1.v_proj",
+        "L1.o_proj",
+        "L1.gate_proj",
+        "L1.up_proj",
+        "L1.down_proj",
+        "L2.gate_proj",
+        "L2.up_proj",
+        "L2.down_proj",
+        "L3.down_proj"
+      ],
+      "overridden_units_digest": "c9093c08f9d1b994",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.01930539279591483,
+        "logit_max_abs_error": 0.10478556156158447,
+        "kl_mean": 0.0002408562648786135,
+        "kl_max": 0.0006816896502483741,
+        "greedy_flip_count": 3,
+        "greedy_flip_rate": 0.0234375,
+        "top5_overlap_mean": 0.9671875000000001,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.026762962341308594,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 19,
+        "code_fibonacci": null,
+        "science_boiling": null,
+        "narrative_village": 30
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 1426063360,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 18.88888888888889,
+        "acc_state_bits_per_output": 26.25,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.6805555555555556
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 1.5240940404998345e-07,
+          "max": 0.01380076422321422
+        },
+        "accumulation_overridden": {
+          "median": 7.432723745715476e-08,
+          "max": 1.6555035325679562e-07
+        },
+        "accumulation_base": {
+          "median": 0.013582895461673235,
+          "max": 0.01380076422321422
+        },
+        "quantization": {
+          "median": 0.002343983327619192,
+          "max": 0.002452560844026625
+        },
+        "quantization_overridden": {
+          "median": 0.0023563094437440615,
+          "max": 0.0024381654209999696
+        },
+        "quantization_base": {
+          "median": 0.0023201937180646255,
+          "max": 0.002452560844026625
+        },
+        "injected": {
+          "median": 0.002423390532250936,
+          "max": 0.013989530747296112
+        },
+        "injected_overridden": {
+          "median": 0.002356310123247571,
+          "max": 0.002438164035048528
+        },
+        "injected_base": {
+          "median": 0.013772942062124977,
+          "max": 0.013989530747296112
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.18802408300052775,
+        "emulator_total": 0.16270453200013435,
+        "forward_total": 0.17869912500009377,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.reverse.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.least4",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "reverse_control",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 4,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 4,
+      "overridden_units": [
+        "L2.q_proj",
+        "L2.k_proj",
+        "L3.q_proj",
+        "L3.k_proj"
+      ],
+      "overridden_units_digest": "bae7442f4d61fd2b",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.07124535155322746,
+        "logit_max_abs_error": 0.5179731845855713,
+        "kl_mean": 0.0033454687642086095,
+        "kl_max": 0.01281570591855924,
+        "greedy_flip_count": 16,
+        "greedy_flip_rate": 0.125,
+        "top5_overlap_mean": 0.909375,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.22625231742858887,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 1,
+        "code_fibonacci": 20,
+        "science_boiling": 4,
+        "narrative_village": 5
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 704643072,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 9.333333333333334,
+        "acc_state_bits_per_output": 17.5,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.08333333333333333
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.013560144302143877,
+          "max": 0.019071341317457052
+        },
+        "accumulation_overridden": {
+          "median": 7.327680603293246e-08,
+          "max": 7.44291836215846e-08
+        },
+        "accumulation_base": {
+          "median": 0.013579669632924623,
+          "max": 0.019071341317457052
+        },
+        "quantization": {
+          "median": 0.002341863883382951,
+          "max": 0.0024475613846512458
+        },
+        "quantization_overridden": {
+          "median": 0.0023785316795336526,
+          "max": 0.0024475613846512458
+        },
+        "quantization_base": {
+          "median": 0.002339609023940411,
+          "max": 0.002431900225876118
+        },
+        "injected": {
+          "median": 0.013748161612904429,
+          "max": 0.019153633328739893
+        },
+        "injected_overridden": {
+          "median": 0.002378533554713,
+          "max": 0.0024475621877302896
+        },
+        "injected_base": {
+          "median": 0.01377006710832862,
+          "max": 0.019153633328739893
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.3594286249999641,
+        "emulator_total": 0.3305364989882946,
+        "forward_total": 0.3489287920001516,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.reverse.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.least16",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "reverse_control",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 16,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 16,
+      "overridden_units": [
+        "L1.q_proj",
+        "L1.k_proj",
+        "L1.v_proj",
+        "L2.q_proj",
+        "L2.k_proj",
+        "L2.v_proj",
+        "L2.o_proj",
+        "L2.gate_proj",
+        "L2.up_proj",
+        "L3.q_proj",
+        "L3.k_proj",
+        "L3.v_proj",
+        "L3.o_proj",
+        "L3.gate_proj",
+        "L3.up_proj",
+        "L3.down_proj"
+      ],
+      "overridden_units_digest": "c34ca12680188a95",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.06849172328132767,
+        "logit_max_abs_error": 0.5307161211967468,
+        "kl_mean": 0.003113958082623871,
+        "kl_max": 0.012875894052632068,
+        "greedy_flip_count": 16,
+        "greedy_flip_rate": 0.125,
+        "top5_overlap_mean": 0.903125,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.22625231742858887,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 8,
+        "code_fibonacci": 17,
+        "science_boiling": 4,
+        "narrative_village": 9
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 1207959552,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 16.0,
+        "acc_state_bits_per_output": 24.5,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.5
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 7.687187267218736e-08,
+          "max": 0.01929483217496648
+        },
+        "accumulation_overridden": {
+          "median": 7.318088277711132e-08,
+          "max": 1.5840091392168754e-07
+        },
+        "accumulation_base": {
+          "median": 0.013734728540430653,
+          "max": 0.01929483217496648
+        },
+        "quantization": {
+          "median": 0.002342660448304008,
+          "max": 0.0024712473900157465
+        },
+        "quantization_overridden": {
+          "median": 0.0023358210092248397,
+          "max": 0.0024712473900157465
+        },
+        "quantization_base": {
+          "median": 0.0023450360912041553,
+          "max": 0.002431900225876118
+        },
+        "injected": {
+          "median": 0.0024279853780304473,
+          "max": 0.0194416776025037
+        },
+        "injected_overridden": {
+          "median": 0.0023358203960442622,
+          "max": 0.0024712437476070315
+        },
+        "injected_base": {
+          "median": 0.013947454952231906,
+          "max": 0.0194416776025037
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.2263611669995953,
+        "emulator_total": 0.1977611659985996,
+        "forward_total": 0.21699945799991838,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne",
+      "k": 2,
+      "base_config": "bf16_bf16acc_chunk16_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 2,
+      "overridden_units": [
+        "L0.v_proj",
+        "L0.o_proj"
+      ],
+      "overridden_units_digest": "925cc7b83576cb27",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.027285071176454494,
+        "logit_max_abs_error": 0.1800626516342163,
+        "kl_mean": 0.00048695923983291386,
+        "kl_max": 0.0017229846496030336,
+        "greedy_flip_count": 4,
+        "greedy_flip_rate": 0.03125,
+        "top5_overlap_mean": 0.9578125000000001,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.07169747352600098,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 19,
+        "code_fibonacci": 13,
+        "science_boiling": null,
+        "narrative_village": 26
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 80019456,
+        "total_acc_add_bits": 690487296,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 9.145833333333334,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.041666666666666664
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.006442336984428462,
+          "max": 0.007413620928256408
+        },
+        "accumulation_overridden": {
+          "median": 7.579622099056438e-08,
+          "max": 7.734777322346183e-08
+        },
+        "accumulation_base": {
+          "median": 0.006451476808560872,
+          "max": 0.007413620928256408
+        },
+        "quantization": {
+          "median": 0.0023410304035895863,
+          "max": 0.002431900225876118
+        },
+        "quantization_overridden": {
+          "median": 0.00229641695060871,
+          "max": 0.0024223459419018345
+        },
+        "quantization_base": {
+          "median": 0.0023410304035895863,
+          "max": 0.002431900225876118
+        },
+        "injected": {
+          "median": 0.006859314749939975,
+          "max": 0.0077551713668034955
+        },
+        "injected_overridden": {
+          "median": 0.002296418364379784,
+          "max": 0.0024223461521833208
+        },
+        "injected_base": {
+          "median": 0.006863133638804866,
+          "max": 0.0077551713668034955
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.3452401659997122,
+        "emulator_total": 0.31689920599819743,
+        "forward_total": 0.3361246670010587,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "calibration",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne",
+      "k": 8,
+      "base_config": "bf16_bf16acc_chunk16_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 8,
+      "overridden_units": [
+        "L0.q_proj",
+        "L0.k_proj",
+        "L0.v_proj",
+        "L0.o_proj",
+        "L0.gate_proj",
+        "L0.up_proj",
+        "L0.down_proj",
+        "L1.down_proj"
+      ],
+      "overridden_units_digest": "0ea6c4db30404264",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.01769107721552155,
+        "logit_max_abs_error": 0.12737596035003662,
+        "kl_mean": 0.00020417744037684487,
+        "kl_max": 0.0005799583744807503,
+        "greedy_flip_count": 5,
+        "greedy_flip_rate": 0.0390625,
+        "top5_overlap_mean": 0.9734375000000001,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0032150745391845703,
+        "ref_margin_at_flips_max": 0.056980133056640625,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "factual_capitals": 5,
+        "code_fibonacci": null,
+        "science_boiling": null,
+        "narrative_village": 5
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 78774272,
+        "total_acc_add_bits": 999292928,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 13.23611111111111,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.3055555555555556
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.006339060225846918,
+          "max": 0.007264731513171389
+        },
+        "accumulation_overridden": {
+          "median": 7.487626723140446e-08,
+          "max": 1.662931039922014e-07
+        },
+        "accumulation_base": {
+          "median": 0.0064381111177321745,
+          "max": 0.007264731513171389
+        },
+        "quantization": {
+          "median": 0.002342811186440005,
+          "max": 0.0024424914917626564
+        },
+        "quantization_overridden": {
+          "median": 0.002336293954837131,
+          "max": 0.0024381654209999696
+        },
+        "quantization_base": {
+          "median": 0.002343709260575764,
+          "max": 0.0024424914917626564
+        },
+        "injected": {
+          "median": 0.006743844887003225,
+          "max": 0.007651100016787612
+        },
+        "injected_overridden": {
+          "median": 0.002336292536847395,
+          "max": 0.002438164035048528
+        },
+        "injected_base": {
+          "median": 0.006836505899276046,
+          "max": 0.007651100016787612
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.2801957499996206,
+        "emulator_total": 0.2529677010006708,
+        "forward_total": 0.27114820800125017,
+        "baseline_forward_total": 0.004478208999898925
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+      "prompt_set": "holdout",
+      "family": "bf16-accumulation",
+      "kind": "uniform",
+      "sweep": null,
+      "k": null,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.07432728371823619,
+        "logit_max_abs_error": 0.4379599094390869,
+        "kl_mean": 0.0036363762469559698,
+        "kl_max": 0.009012818890925818,
+        "greedy_flip_count": 14,
+        "greedy_flip_rate": 0.109375,
+        "top5_overlap_mean": 0.9265625000000002,
+        "top5_overlap_min": 0.4,
+        "ref_margin_min": 0.0005681514739990234,
+        "ref_margin_at_flips_max": 0.1950228214263916,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "math_arithmetic": 9,
+        "list_planets": 1,
+        "instructions_recipe": 1,
+        "dialogue_greeting": 1
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 603979776,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 8.0,
+        "acc_state_bits_per_output": 16.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.013559745929696809,
+          "max": 0.018238605457119313
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 0.013559745929696809,
+          "max": 0.018238605457119313
+        },
+        "quantization": {
+          "median": 0.002336932283234616,
+          "max": 0.0024698871511565196
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.002336932283234616,
+          "max": 0.0024698871511565196
+        },
+        "injected": {
+          "median": 0.01373939697002,
+          "max": 0.018393643581047094
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 0.01373939697002,
+          "max": 0.018393643581047094
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.34640137499991397,
+        "emulator_total": 0.3197782129973348,
+        "forward_total": 0.3372175830008928,
+        "baseline_forward_total": 0.0034818740004993742
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_chunk16_rne",
+      "prompt_set": "holdout",
+      "family": "bf16-accumulation",
+      "kind": "uniform",
+      "sweep": null,
+      "k": null,
+      "base_config": "bf16_bf16acc_chunk16_rne",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.035074529048038386,
+        "logit_max_abs_error": 0.1824805736541748,
+        "kl_mean": 0.0007999462556151454,
+        "kl_max": 0.002273055585021288,
+        "greedy_flip_count": 7,
+        "greedy_flip_rate": 0.0546875,
+        "top5_overlap_mean": 0.96875,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0005681514739990234,
+        "ref_margin_at_flips_max": 0.07283926010131836,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "math_arithmetic": 9,
+        "list_planets": null,
+        "instructions_recipe": 14,
+        "dialogue_greeting": 1
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 80216064,
+        "total_acc_add_bits": 641728512,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 8.5,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.006433391658889283,
+          "max": 0.007389883557270693
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 0.006433391658889283,
+          "max": 0.007389883557270693
+        },
+        "quantization": {
+          "median": 0.0023369900479844013,
+          "max": 0.0024698871511565196
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.0023369900479844013,
+          "max": 0.0024698871511565196
+        },
+        "injected": {
+          "median": 0.00685586703088987,
+          "max": 0.007741133691430187
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 0.00685586703088987,
+          "max": 0.007741133691430187
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.36108566700022493,
+        "emulator_total": 0.3327062880034646,
+        "forward_total": 0.35247725099907257,
+        "baseline_forward_total": 0.0034818740004993742
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+      "prompt_set": "holdout",
+      "family": "bf16-accumulation",
+      "kind": "uniform",
+      "sweep": null,
+      "k": null,
+      "base_config": "bf16_fp32acc_seq_rne",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.012098809503754134,
+        "logit_max_abs_error": 0.07005493342876434,
+        "kl_mean": 9.451951571326199e-05,
+        "kl_max": 0.00021937309779275092,
+        "greedy_flip_count": 3,
+        "greedy_flip_rate": 0.0234375,
+        "top5_overlap_mean": 0.9812500000000001,
+        "top5_overlap_min": 0.8,
+        "ref_margin_min": 0.0005681514739990234,
+        "ref_margin_at_flips_max": 0.006237983703613281,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "math_arithmetic": null,
+        "list_planets": null,
+        "instructions_recipe": 10,
+        "dialogue_greeting": 1
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 1811939328,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 24.0,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 7.394847951536028e-08,
+          "max": 1.612039538038969e-07
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 7.394847951536028e-08,
+          "max": 1.612039538038969e-07
+        },
+        "quantization": {
+          "median": 0.0023453616942683544,
+          "max": 0.0024698871511565196
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.0023453616942683544,
+          "max": 0.0024698871511565196
+        },
+        "injected": {
+          "median": 0.0023453616347916956,
+          "max": 0.0024698852584111026
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 0.0023453616347916956,
+          "max": 0.0024698852584111026
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.09821354199993948,
+        "emulator_total": 0.0770017450049636,
+        "forward_total": 0.09004783400087035,
+        "baseline_forward_total": 0.0034818740004993742
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+      "prompt_set": "holdout",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 1,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 1,
+      "overridden_units": [
+        "L0.v_proj"
+      ],
+      "overridden_units_digest": "9dbec243bbb6ffdd",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.06844023086957933,
+        "logit_max_abs_error": 0.4295448064804077,
+        "kl_mean": 0.003013941625783846,
+        "kl_max": 0.01027691384177045,
+        "greedy_flip_count": 12,
+        "greedy_flip_rate": 0.09375,
+        "top5_overlap_mean": 0.9375,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0005681514739990234,
+        "ref_margin_at_flips_max": 0.1950228214263916,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "math_arithmetic": 1,
+        "list_planets": 28,
+        "instructions_recipe": 18,
+        "dialogue_greeting": 1
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 620756992,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 8.222222222222221,
+        "acc_state_bits_per_output": 16.25,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.013888888888888888
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.013496322171460164,
+          "max": 0.018415395562837358
+        },
+        "accumulation_overridden": {
+          "median": 7.75744247312364e-08,
+          "max": 7.75744247312364e-08
+        },
+        "accumulation_base": {
+          "median": 0.01349683122895662,
+          "max": 0.018415395562837358
+        },
+        "quantization": {
+          "median": 0.0023464031131961507,
+          "max": 0.0024698871511565196
+        },
+        "quantization_overridden": {
+          "median": 0.0022308581661026694,
+          "max": 0.0022308581661026694
+        },
+        "quantization_base": {
+          "median": 0.0023465743509113817,
+          "max": 0.0024698871511565196
+        },
+        "injected": {
+          "median": 0.013684231922993983,
+          "max": 0.018621851037593937
+        },
+        "injected_overridden": {
+          "median": 0.0022308583935606746,
+          "max": 0.0022308583935606746
+        },
+        "injected_base": {
+          "median": 0.013685516879601367,
+          "max": 0.018621851037593937
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.3266083749995232,
+        "emulator_total": 0.3038443709983767,
+        "forward_total": 0.31777724900075555,
+        "baseline_forward_total": 0.0034818740004993742
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "holdout",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne",
+      "k": 2,
+      "base_config": "bf16_bf16acc_chunk16_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 2,
+      "overridden_units": [
+        "L0.v_proj",
+        "L0.o_proj"
+      ],
+      "overridden_units_digest": "925cc7b83576cb27",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.02982639307556997,
+        "logit_max_abs_error": 0.22768941521644592,
+        "kl_mean": 0.0005836851960742031,
+        "kl_max": 0.002992732822520329,
+        "greedy_flip_count": 6,
+        "greedy_flip_rate": 0.046875,
+        "top5_overlap_mean": 0.965625,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0005681514739990234,
+        "ref_margin_at_flips_max": 0.07001185417175293,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "math_arithmetic": null,
+        "list_planets": null,
+        "instructions_recipe": 10,
+        "dialogue_greeting": 1
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 80019456,
+        "total_acc_add_bits": 690487296,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 9.145833333333334,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.041666666666666664
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.006436211960480692,
+          "max": 0.007323268923726497
+        },
+        "accumulation_overridden": {
+          "median": 7.557686008613302e-08,
+          "max": 7.75744247312364e-08
+        },
+        "accumulation_base": {
+          "median": 0.006437454592843135,
+          "max": 0.007323268923726497
+        },
+        "quantization": {
+          "median": 0.0023466024872234098,
+          "max": 0.0024698871511565196
+        },
+        "quantization_overridden": {
+          "median": 0.0023128273173529676,
+          "max": 0.0023947964686032654
+        },
+        "quantization_base": {
+          "median": 0.0023466024872234098,
+          "max": 0.0024698871511565196
+        },
+        "injected": {
+          "median": 0.006859769971159698,
+          "max": 0.007708546859850478
+        },
+        "injected_overridden": {
+          "median": 0.002312826857087574,
+          "max": 0.002394795320614474
+        },
+        "injected_base": {
+          "median": 0.006875971918224108,
+          "max": 0.007708546859850478
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.37296737500037125,
+        "emulator_total": 0.34376674499799265,
+        "forward_total": 0.36143833300047845,
+        "baseline_forward_total": 0.0034818740004993742
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "holdout",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne",
+      "k": 8,
+      "base_config": "bf16_bf16acc_chunk16_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 8,
+      "overridden_units": [
+        "L0.q_proj",
+        "L0.k_proj",
+        "L0.v_proj",
+        "L0.o_proj",
+        "L0.gate_proj",
+        "L0.up_proj",
+        "L0.down_proj",
+        "L1.down_proj"
+      ],
+      "overridden_units_digest": "0ea6c4db30404264",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.01850455407865635,
+        "logit_max_abs_error": 0.09347593784332275,
+        "kl_mean": 0.00022652451013921248,
+        "kl_max": 0.0005055340330259082,
+        "greedy_flip_count": 3,
+        "greedy_flip_rate": 0.0234375,
+        "top5_overlap_mean": 0.9765625,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0005681514739990234,
+        "ref_margin_at_flips_max": 0.006237983703613281,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "math_arithmetic": null,
+        "list_planets": null,
+        "instructions_recipe": 10,
+        "dialogue_greeting": null
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 78774272,
+        "total_acc_add_bits": 999292928,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 13.23611111111111,
+        "acc_state_bits_per_output": 32.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.3055555555555556
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.006386168529336086,
+          "max": 0.0073003524683308875
+        },
+        "accumulation_overridden": {
+          "median": 7.443862101221593e-08,
+          "max": 1.5691832613139722e-07
+        },
+        "accumulation_base": {
+          "median": 0.006443765741017158,
+          "max": 0.0073003524683308875
+        },
+        "quantization": {
+          "median": 0.0023389666858672324,
+          "max": 0.0024698871511565196
+        },
+        "quantization_overridden": {
+          "median": 0.002346278198144377,
+          "max": 0.0024698871511565196
+        },
+        "quantization_base": {
+          "median": 0.0023361421549366263,
+          "max": 0.002423692838966679
+        },
+        "injected": {
+          "median": 0.0068003702735510724,
+          "max": 0.0077024154573496
+        },
+        "injected_overridden": {
+          "median": 0.002346276607107862,
+          "max": 0.0024698852584111026
+        },
+        "injected_base": {
+          "median": 0.006858237404120945,
+          "max": 0.0077024154573496
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.26990399999976944,
+        "emulator_total": 0.24560979599937127,
+        "forward_total": 0.2611802090004858,
+        "baseline_forward_total": 0.0034818740004993742
+      }
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16",
+      "prompt_set": "holdout",
+      "family": "bf16-accumulation",
+      "kind": "selective",
+      "sweep": "bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne",
+      "k": 16,
+      "base_config": "bf16_bf16acc_seq_rne",
+      "upgrade_config": "bf16_fp32acc_seq_rne",
+      "units_in_scope": 28,
+      "units_overridden": 16,
+      "overridden_units": [
+        "L0.q_proj",
+        "L0.k_proj",
+        "L0.v_proj",
+        "L0.o_proj",
+        "L0.gate_proj",
+        "L0.up_proj",
+        "L0.down_proj",
+        "L1.v_proj",
+        "L1.o_proj",
+        "L1.gate_proj",
+        "L1.up_proj",
+        "L1.down_proj",
+        "L2.gate_proj",
+        "L2.up_proj",
+        "L2.down_proj",
+        "L3.down_proj"
+      ],
+      "overridden_units_digest": "c9093c08f9d1b994",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 0.020285856431385453,
+        "logit_max_abs_error": 0.11220544949173927,
+        "kl_mean": 0.0002695743438045215,
+        "kl_max": 0.0006938096604282469,
+        "greedy_flip_count": 2,
+        "greedy_flip_rate": 0.015625,
+        "top5_overlap_mean": 0.971875,
+        "top5_overlap_min": 0.6,
+        "ref_margin_min": 0.0005681514739990234,
+        "ref_margin_at_flips_max": 0.023268938064575195,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "math_arithmetic": 1,
+        "list_planets": null,
+        "instructions_recipe": 14,
+        "dialogue_greeting": null
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 8388608,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 1426063360,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 9437184,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 16.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 18.88888888888889,
+        "acc_state_bits_per_output": 26.25,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.6805555555555556
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 1.541366751760085e-07,
+          "max": 0.013662244627916625
+        },
+        "accumulation_overridden": {
+          "median": 7.436560732505228e-08,
+          "max": 1.5998689496217509e-07
+        },
+        "accumulation_base": {
+          "median": 0.013425258063537795,
+          "max": 0.013662244627916625
+        },
+        "quantization": {
+          "median": 0.002339586730729604,
+          "max": 0.0024749844685172133
+        },
+        "quantization_overridden": {
+          "median": 0.002348405451979569,
+          "max": 0.0024749844685172133
+        },
+        "quantization_base": {
+          "median": 0.002298055597183363,
+          "max": 0.002420258296399612
+        },
+        "injected": {
+          "median": 0.0024345029555257035,
+          "max": 0.01386637209195738
+        },
+        "injected_overridden": {
+          "median": 0.002348406474643941,
+          "max": 0.002474985896018705
+        },
+        "injected_base": {
+          "median": 0.01362595578143087,
+          "max": 0.01386637209195738
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.1942910000007032,
+        "emulator_total": 0.1663190829949599,
+        "forward_total": 0.1839444999995976,
+        "baseline_forward_total": 0.0034818740004993742
+      }
+    },
+    {
+      "plan_id": "reference.uniform.fp32_fp64acc",
+      "prompt_set": "holdout",
+      "family": "reference",
+      "kind": "noise_floor",
+      "sweep": null,
+      "k": null,
+      "base_config": "fp32_fp64acc",
+      "upgrade_config": null,
+      "units_in_scope": 28,
+      "units_overridden": 0,
+      "overridden_units": [],
+      "overridden_units_digest": "4f53cda18c2baa0c",
+      "logits": {
+        "num_positions": 128,
+        "logit_rel_l2": 1.1898314768687122e-06,
+        "logit_max_abs_error": 1.2516975402832031e-05,
+        "kl_mean": 9.241097736571305e-13,
+        "kl_max": 5.6099556806371405e-12,
+        "greedy_flip_count": 0,
+        "greedy_flip_rate": 0.0,
+        "top5_overlap_mean": 1.0,
+        "top5_overlap_min": 1.0,
+        "ref_margin_min": 0.0005681514739990234,
+        "ref_margin_at_flips_max": null,
+        "non_finite_count": 0
+      },
+      "first_greedy_divergence_by_prompt": {
+        "math_arithmetic": null,
+        "list_planets": null,
+        "instructions_recipe": null,
+        "dialogue_greeting": null
+      },
+      "upstream_unchanged": true,
+      "cost": {
+        "total_num_macs": 75497472,
+        "total_activation_storage_bits": 16777216,
+        "total_acc_adds": 75497472,
+        "total_acc_add_bits": 4001366016,
+        "total_promotion_fp32_adds": 0,
+        "total_random_bits": 0,
+        "total_weight_storage_bits": 18874368,
+        "total_weight_params": 589824,
+        "weight_bits_per_param": 32.0,
+        "total_outputs": 524288,
+        "acc_add_bits_per_mac": 53.0,
+        "acc_state_bits_per_output": 64.0,
+        "promotion_fp32_adds_per_mac": 0.0,
+        "random_bits_per_mac": 0.0,
+        "overridden_mac_fraction": 0.0
+      },
+      "local_error": {
+        "accumulation": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "accumulation_overridden": {
+          "median": null,
+          "max": null
+        },
+        "accumulation_base": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "quantization": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "quantization_overridden": {
+          "median": null,
+          "max": null
+        },
+        "quantization_base": {
+          "median": 0.0,
+          "max": 0.0
+        },
+        "injected": {
+          "median": 2.0601167621579757e-07,
+          "max": 2.9895885902568804e-07
+        },
+        "injected_overridden": {
+          "median": null,
+          "max": null
+        },
+        "injected_base": {
+          "median": 2.0601167621579757e-07,
+          "max": 2.9895885902568804e-07
+        }
+      },
+      "measured_wall_time_s": {
+        "plan_total": 0.023175667000032263,
+        "emulator_total": 0.0035757099994953023,
+        "forward_total": 0.014357749000737385,
+        "baseline_forward_total": 0.0034818740004993742
+      }
+    }
+  ]
+}

@@ -1,24 +1,28 @@
 # SystolicDrift Reliability
 
-[![Python 3.10+](figures/badges/python.svg)](https://www.python.org/)
-[![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
-[![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
-[![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
-[![Tests 542 passed](figures/badges/tests.svg)](docs/development.md#tests)
-[![Experiments 144 runs](figures/badges/experiments.svg)](docs/findings/systolic-ablation.md)
-[![License MIT](figures/badges/license.svg)](LICENSE)
-[![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
-[![Numerical regression](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml)
+SystolicDrift measures how arithmetic choices (operand format, accumulator precision, reduction order, batch shape, execution path) change the numerics of LLM inference. All arithmetic is software emulation on CPU or MPS. No result is a hardware measurement.
 
-**Measure how low-precision arithmetic changes what your LLM computes, and find the cheapest precision that stays within an error budget.**
+| Axis | Measured by | Finding on SmolLM2-135M (Apple M1, 8 GB) |
+| --- | --- | --- |
+| Operand format | `impact --config-set v0.4-formats`, `study` | Median injected projection error rises **131x** from BF16 (1.09e-3) to MXFP4 (1.43e-1). MXFP4 and NVFP4 each cause 11 greedy flips in 480 positions, BF16 none. [Findings](docs/findings/arithmetic-formats.md) |
+| Accumulator precision | `mitigate` | Chunked BF16 accumulation with FP32 on **2 of 210 projections** meets the KL <= 1e-2, flips <= 5% budget at 8.76 adder bits per MAC, **36%** of uniform FP32 (24), and holds on held-out prompts. [Findings](docs/findings/selective-precision.md) |
+| Reduction order | `simulate`, `ablation` | Under BF16 accumulation, dataflow and loop order spread matmul error **2.0x to 2.7x**: rel L2 0.0195 for a sequential full-K chain vs 0.0072 for 16x16 chunks on `down_proj`. [Findings](docs/findings/systolic-ablation.md) |
+| Batch shape | `batch-audit` | At batch sizes 2, 4 and 8, a request is **bitwise identical** to running alone on CPU (14 of 14 comparisons) and never on MPS (0 of 14). No greedy flips on either. [Findings](docs/findings/batch-invariance.md) |
+| Execution path | `audit` | A BF16 model moves **2.5%** of tokens outside the PPO clip range (abs(ratio - 1) > 0.2) against an FP32 reference. FP32 KV-cache decode, chunked prefill and MPS move log-probs by at most 8.7e-5 nats. [Findings](docs/findings/logprob-conformance.md) |
 
-> **From simulator to tool.** This project extends [SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift), my cycle-accurate systolic-array simulator. SystolicDrift measured drift on isolated matmuls. SystolicDrift Reliability runs against a real Hugging Face model and ships as a `systolic-drift` CLI and Python API you can point at your own Llama-family checkpoint: audit log-prob mismatch between inference paths, test batch invariance, compare number formats, and search for a mixed-precision plan within a declared budget. Every run writes a reproducible result directory that `reproduce --diff` can re-check.
+## Try it in 60 seconds
 
-Under the hood it emulates operand formats (BF16, FP8, MXFP4, NVFP4), accumulators and systolic-array dataflows in NumPy, splices the results into a Hugging Face model through PyTorch forward hooks, and measures the effect on logits, greedy predictions and RL importance ratios. Every measurement is gated on bitwise determinism and a bitwise control run, and every committed result is re-checked nightly in CI. Built with Python, NumPy, PyTorch (CPU and MPS), Transformers, uv and GitHub Actions.
+From a clone of this repository. The demo builds a small random-weight model in memory, so nothing is downloaded:
 
-| **36%** | **2.5%** | **100% vs 0%** | **up to 86x** |
-| :---: | :---: | :---: | :---: |
-| of FP32 accumulator cost stays within a KL <= 1e-2 budget, by keeping FP32 on just 2 of 210 projections | of tokens a BF16 model pushes outside the PPO clip range against an FP32 trainer, from numerics alone | of batched requests bitwise equal to running alone, CPU vs MPS (same model, same machine) | faster systolic engine, bitwise identical to the cycle-accurate reference |
+```bash
+uv sync
+uv run systolic-drift demo --html
+open systolic-drift-results/demo/experiment_*/report.html
+```
+
+`open` is macOS; use `xdg-open` on Linux. The demo runs an execution-path audit, a batch-invariance check, a format ladder and a selective-precision search in about 16 s on an M1 CPU. The weights are random, so the numbers demonstrate the method and are not findings about real LLMs. To run the same commands on your own Llama-family checkpoint, see [docs/bring-your-own-model.md](docs/bring-your-own-model.md).
+
+Sample outputs, committed: a demo result directory, [`results/demo/experiment_20261202T150214Z_f0f02a35`](results/demo/experiment_20261202T150214Z_f0f02a35) (open its `report.html`), and the canonical conformance result rendered as one self-contained HTML file, [`docs/samples/conformance-report.html`](docs/samples/conformance-report.html).
 
 <table>
 <tr>
@@ -37,6 +41,20 @@ Under the hood it emulates operand formats (BF16, FP8, MXFP4, NVFP4), accumulato
 <td colspan="2"><img src="figures/v05_sensitivity_heatmap.png" alt="Single-projection sensitivity to BF16 accumulation across all 210 projections"><br><b>Where the model is fragile.</b> Each of the 210 projections replaced alone. Sensitivity sits in the MLP: <code>down_proj</code> carries 56% to 71% of the summed KL and attention projections 2.6% to 6.7%, and ten projections carry 84% to 92%. That concentration is why FP32 on 2 projections meets the loose budget. <a href="docs/findings/selective-precision.md">Findings</a></td>
 </tr>
 </table>
+
+[![Python 3.10+](figures/badges/python.svg)](https://www.python.org/)
+[![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
+[![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
+[![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
+[![Tests 567 passed](figures/badges/tests.svg)](docs/development.md#tests)
+[![Experiments 144 runs](figures/badges/experiments.svg)](docs/findings/systolic-ablation.md)
+[![License MIT](figures/badges/license.svg)](LICENSE)
+[![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
+[![Numerical regression](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml)
+
+> **From simulator to tool.** This project extends [SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift), my cycle-accurate systolic-array simulator. SystolicDrift measured drift on isolated matmuls. SystolicDrift Reliability runs against a real Hugging Face model and ships as a `systolic-drift` CLI and Python API you can point at your own Llama-family checkpoint: audit log-prob mismatch between inference paths, test batch invariance, compare number formats, and search for a mixed-precision plan within a declared budget. Every run writes a reproducible result directory that `reproduce --diff` can re-check.
+
+Under the hood it emulates operand formats (BF16, FP8, MXFP4, NVFP4), accumulators and systolic-array dataflows in NumPy, splices the results into a Hugging Face model through PyTorch forward hooks, and measures the effect on logits, greedy predictions and RL importance ratios. Every measurement is gated on bitwise determinism and a bitwise control run, and every committed result is re-checked nightly in CI. Built with Python, NumPy, PyTorch (CPU and MPS), Transformers, uv and GitHub Actions.
 
 ## Results
 
@@ -57,7 +75,7 @@ All results are on SmolLM2-135M, on a MacBook Air M1 with 8 GB. The arithmetic i
 | End-to-end re-runs of every canonical experiment | 1.3x to 8.7x faster, **identical at zero tolerance** |
 | Largest experiment | 210 projections emulated at once. 64 plan evaluations plus 840 single-projection profiles in 32 min |
 | Peak memory | 2.2 GB RSS for the largest canonical run (10-path conformance), on an 8 GB machine |
-| Tests | 542 offline tests, plus 3 on the real model. CI tests Python 3.10 and 3.13 on Ubuntu, and 3.12 on macOS arm64 |
+| Tests | 567 offline tests, plus 3 on the real model. CI tests Python 3.10 and 3.13 on Ubuntu, and 3.12 on macOS arm64 |
 | Regression CI | 4 jobs re-run every committed experiment nightly and on every code change, and gate it against the canonical result with calibrated tolerances |
 
 ## Architecture
@@ -123,7 +141,7 @@ git clone https://github.com/BhargavKumarNath/SystolicDrift-Reliability
 cd SystolicDrift-Reliability
 uv sync
 uv run ruff check . && uv run ruff format --check .
-uv run pytest                                    # 542 passed, 3 skipped (offline)
+uv run pytest                                    # 567 passed, 3 skipped (offline)
 SYSTOLIC_DRIFT_RUN_SLOW=1 uv run pytest -m slow  # downloads SmolLM2-135M (about 270 MB)
 ```
 
@@ -152,12 +170,14 @@ Time and memory per command are in [docs/getting-started.md](docs/getting-starte
 
 | Command | Question | Method | Findings |
 | --- | --- | --- | --- |
+| `demo` | What does every experiment produce? Runs audit, batch-audit, a format ladder and mitigate on a random-weight model, offline, in about 16 s | [CLI reference](docs/cli-reference.md#demo) | [sample](results/demo) |
 | `simulate`, `ablation` | How do dataflow, loop order and accumulator change matmul drift? | [method](docs/methods/systolic-ablation.md) | [findings](docs/findings/systolic-ablation.md) |
 | `impact` | How does one emulated projection propagate to the logits? | [method](docs/methods/projection-impact.md) | [findings](docs/findings/projection-impact.md) |
 | `batch-audit` | Is a request bitwise invariant to batch, padding and prefill? | [method](docs/methods/batch-invariance.md) | [findings](docs/findings/batch-invariance.md) |
 | `impact --config-set`, `study` | Format error vs accumulation error for MX, NVFP4, FP8, Hopper-inspired | [method](docs/methods/arithmetic-formats.md) | [findings](docs/findings/arithmetic-formats.md) |
 | `mitigate` | Cheapest evaluated plan within an error budget | [method](docs/methods/selective-precision.md) | [findings](docs/findings/selective-precision.md) |
 | `audit` | Per-token log-prob mismatch between execution paths | [method](docs/methods/logprob-conformance.md) | [findings](docs/findings/logprob-conformance.md) |
+| `report`, `--html` | Render any result directory as one self-contained HTML file | [CLI reference](docs/cli-reference.md#report) | [sample](docs/samples/conformance-report.html) |
 | `reproduce`, `diff`, `configs` | Re-run, compare and list configurations | [CLI reference](docs/cli-reference.md) | |
 
 ## Documentation
@@ -165,6 +185,7 @@ Time and memory per command are in [docs/getting-started.md](docs/getting-starte
 | Read | For |
 | --- | --- |
 | [docs/getting-started.md](docs/getting-started.md) | Install, first runs, time and memory per experiment |
+| [docs/bring-your-own-model.md](docs/bring-your-own-model.md) | Supported architectures, every command on a local checkpoint or Hub id, custom prompts, troubleshooting |
 | [docs/cli-reference.md](docs/cli-reference.md) | Every subcommand, option, default and exit code |
 | [docs/python-api.md](docs/python-api.md) | Scripting experiments, using the Core directly |
 | [docs/architecture.md](docs/architecture.md) | Layers, data flow, simulator and emulator design, hook contract, what is not implemented |
@@ -178,11 +199,11 @@ Time and memory per command are in [docs/getting-started.md](docs/getting-starte
 
 ```text
 src/systolic_drift/        Core (NumPy), analysis, PyTorch runtime, reporting, cli/
-scripts/                   Experiment runners, figure generation, benchmark, ci/ (comparator, gates)
+scripts/                   Experiment runners, figure generation, benchmark, tiny checkpoint, ci/ (comparator, gates)
 tests/                     Offline suite on tiny local Llama models, plus slow real-model tests
-results/                   Committed canonical results and the CI runner reference
+results/                   Committed canonical results, the demo sample and the CI runner reference
 figures/                   Generated charts and README badges
-docs/                      Reference, methods and findings
+docs/                      Reference, methods, findings and samples/ (rendered HTML reports)
 .github/                   Workflows and the shared setup action
 ```
 

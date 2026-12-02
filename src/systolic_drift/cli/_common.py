@@ -68,6 +68,31 @@ def add_run_args(p: argparse.ArgumentParser, output_root: Path) -> None:
     )
     p.add_argument("--no-figures", action="store_true")
     p.add_argument("--output-root", type=Path, default=output_root)
+    add_html_arg(p)
+
+
+def add_html_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--html",
+        action="store_true",
+        help="also write report.html: one self-contained file (figures embedded, no network)",
+    )
+
+
+def announce_outputs(out_dir: Path, html: bool) -> Path | None:
+    """Print where the results and reports are; with ``html`` also render ``report.html``."""
+    print(f"Results: {out_dir}")
+    report = out_dir / "report.md"
+    if report.exists():
+        print(f"Report: {report}")
+    if not html:
+        print(f"HTML report: run `systolic-drift report {out_dir}` (or pass --html)")
+        return None
+    from systolic_drift.html_report import write_html_report
+
+    path = write_html_report(out_dir)
+    print(f"HTML report: {path}")
+    return path
 
 
 def invocation(command: str, argv: Sequence[str] | None) -> dict[str, Any]:

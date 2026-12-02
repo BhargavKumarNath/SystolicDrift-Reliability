@@ -13,6 +13,7 @@ The exception is `ablation`, which writes `ablation_summary.csv` and `ablation_d
 | `*.csv` | Metrics, one row per intervention, comparison, plan or token |
 | `figures/*.png` | Plots. Skipped with `--no-figures` |
 | `report.md` | Findings, validity, what was measured vs emulated, limitations, reproduction command |
+| `report.html` | Only with `--html` or `systolic-drift report <dir>`: one self-contained HTML file with the disclaimer, manifest summary, recorded and reproduce commands, key tables, the rendered `report.md` and every figure embedded. No external resources |
 
 Start with the validity gates in `summary.json`. If any is `false`, the metrics are not interpretable. Experiments also mark affected rows `skipped` (impact, selective precision) or `valid = false` (conformance) with a reason.
 
@@ -39,6 +40,7 @@ Four kinds of quantity are kept apart by name and never combined:
 | Arithmetic study | `results/arithmetic_study/` | `study.csv` (one row per measurement, key `row_id`) |
 | Batch invariance | `results/batch_invariance/` | `contexts.csv`, `comparisons.csv`, `attribution.csv`, `attribution.json`, `kernel_probe.csv`, `logits_metrics.json` (per-position metrics for non-equal comparisons and the SHA-256 of every request's logits in every context) |
 | Selective precision | `results/mitigation/` | `plans.csv` (one row per plan and prompt set), `selections.csv` (cheapest plan per family and budget, with held-out outcome), `sensitivity.csv` (single-projection profiles and ranks), `unit_metrics.csv` (per-unit local error and cost), `plans.json` (nested rows with overridden unit lists) |
+| Demo (`demo`) | `./systolic-drift-results/demo/` | `demo_audit.csv`, `demo_batch.csv`, `demo_formats.csv`, `demo_mitigation.csv` (the compact tables, compared by `reproduce --diff`), and one complete result directory per section in `audit/`, `batch_audit/`, `formats/` and `mitigate/`. `manifest.json` has `"experiment": "demo"`, `model.random_weights: true` and `sections` (relative paths) |
 | Log-prob conformance | `results/conformance/` | `comparisons.csv`, `sequence_metrics.csv`, `token_metrics.csv` (per token: delta, ratio, reference margin, KL, whether the token is the reference argmax) |
 
 The CLI writes to `./systolic-drift-results/` instead of `results/`, unless `--output-root` is given.
@@ -76,6 +78,8 @@ CI uses `scripts/ci/compare_results.py` instead, because it needs per-column tol
 | `results/mitigation/experiment_20261129T081501Z_cbab3aae` | Canonical selective precision |
 | `results/mitigation_mps/experiment_20261129T094344Z_d759bd13` | Selective precision on MPS, used to calibrate CI tolerances |
 | `results/conformance/experiment_20261129T111645Z_fe110df5` | Canonical log-prob conformance |
+| `results/demo/experiment_20261202T150214Z_f0f02a35` | `systolic-drift demo --html` sample on a random-weight model. Demonstrates the method; not a finding and not gated in CI |
+| `docs/samples/conformance-report.html` | The canonical conformance result rendered by `systolic-drift report` (the result directory itself is unchanged) |
 | `results/benchmarks/core_m1.json` | Core kernel timings on the M1 |
 | `results/benchmarks/v1_0_reproduction.json` | Zero-tolerance re-runs of every canonical result, with wall times |
 | `results/ci_reference/macos-15-arm64/batch_invariance/` | Batch-invariance reference for the GitHub runner (see its `PROVENANCE.md`) |

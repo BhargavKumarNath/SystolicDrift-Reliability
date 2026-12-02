@@ -19,6 +19,7 @@ from systolic_drift.cli._common import (
     DEFAULT_RESULTS_DIR,
     add_model_args,
     add_run_args,
+    announce_outputs,
     int_list,
     invocation,
     packaged_prompts,
@@ -172,7 +173,7 @@ def run(
         f"{len(results['context_runs'])} contexts, {equal}/{len(comps)} comparisons bitwise "
         f"equal, {results['attribution_status']['attributed']} attributed, {elapsed:.1f}s"
     )
-    print(f"Results: {out_dir}")
+    announce_outputs(out_dir, args.html)
     return 0, out_dir
 
 

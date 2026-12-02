@@ -1,0 +1,25 @@
+comparison_id,dimension,varied,trace_control_passed,first_source_op,first_source_kind,first_affected_layer,num_sources,source_kinds,ops_invariant,ops_source,ops_propagated,ops_absorbed
+pad_left+1:factual_capitals|factual_capitals|vs:ref:factual_capitals,padding,left_pad+1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+chunk1:factual_capitals|factual_capitals|vs:ref:factual_capitals,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,50,0
+chunk4:factual_capitals|factual_capitals|vs:ref:factual_capitals,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+pad_left+1:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,padding,left_pad+1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+chunk1:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,50,0
+chunk4:code_fibonacci|code_fibonacci|vs:ref:code_fibonacci,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+pad_left+1:science_boiling|science_boiling|vs:ref:science_boiling,padding,left_pad+1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+chunk1:science_boiling|science_boiling|vs:ref:science_boiling,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,50,0
+chunk4:science_boiling|science_boiling|vs:ref:science_boiling,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+pad_left+1:narrative_village|narrative_village|vs:ref:narrative_village,padding,left_pad+1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+chunk1:narrative_village|narrative_village|vs:ref:narrative_village,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,50,0
+chunk4:narrative_village|narrative_village|vs:ref:narrative_village,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+pad_left+1:math_arithmetic|math_arithmetic|vs:ref:math_arithmetic,padding,left_pad+1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+chunk1:math_arithmetic|math_arithmetic|vs:ref:math_arithmetic,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,50,0
+chunk4:math_arithmetic|math_arithmetic|vs:ref:math_arithmetic,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+pad_left+1:list_planets|list_planets|vs:ref:list_planets,padding,left_pad+1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+chunk1:list_planets|list_planets|vs:ref:list_planets,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,50,0
+chunk4:list_planets|list_planets|vs:ref:list_planets,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+pad_left+1:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,padding,left_pad+1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+chunk1:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,50,0
+chunk4:instructions_recipe|instructions_recipe|vs:ref:instructions_recipe,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+pad_left+1:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,padding,left_pad+1,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0
+chunk1:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,prefill_chunk,chunk=1,True,L0.q_proj,q_proj,0,3,"{""k_proj"": 1, ""q_proj"": 1, ""v_proj"": 1}",3,3,50,0
+chunk4:dialogue_greeting|dialogue_greeting|vs:ref:dialogue_greeting,prefill_chunk,chunk=4,True,L0.attention_core,attention_core,0,1,"{""attention_core"": 1}",6,1,49,0

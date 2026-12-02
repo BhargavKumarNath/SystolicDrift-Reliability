@@ -1,0 +1,6 @@
+dimension,baseline,comparisons,bitwise_equal,positions_compared,positions_differing,max_logit_abs_error,max_kl_mean,max_kl,greedy_flips,all_interpretable
+batch_size,vs_reference,14,14,448,0,0.0,0.0,0.0,0,True
+composition,vs_reference,24,24,768,0,0.0,0.0,0.0,0,True
+order,vs_reference,4,4,128,0,0.0,0.0,0.0,0,True
+padding,vs_reference,40,32,1280,232,5.4836273193359375e-06,5.373784869490814e-13,1.1973796224762866e-12,0,True
+prefill_chunk,vs_reference,32,16,1024,504,1.0520219802856445e-05,1.2331587193643204e-12,4.760297565316687e-12,0,True

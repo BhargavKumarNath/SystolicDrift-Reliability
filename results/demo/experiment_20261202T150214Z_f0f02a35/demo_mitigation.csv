@@ -1,0 +1,4 @@
+family,budget,max_kl_mean,max_flip_rate,cost_axis,plan_id,cost,kl_mean,greedy_flip_rate,holdout_kl_mean,holdout_greedy_flip_rate,holdout_satisfied
+bf16-accumulation,loose,0.01,0.05,acc_add_bits_per_mac,bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2,9.145833333333334,0.00048695923983291386,0.03125,0.0005836851960742031,0.046875,True
+bf16-accumulation,moderate,0.001,0.025,acc_add_bits_per_mac,bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16,18.88888888888889,0.0002408562648786135,0.0234375,0.0002695743438045215,0.015625,True
+bf16-accumulation,strict,0.0001,0.0,acc_add_bits_per_mac,,,,,,,

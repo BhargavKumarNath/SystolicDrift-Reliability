@@ -14,8 +14,9 @@ Everything an experiment measures is compared against a control run on the same 
 | Analysis: metrics | `metrics`, `model_metrics`, `invariance`, `pareto` | NumPy |
 | Runtime: models, hooks, experiments | `runtime`, `intervention`, `batching`, `tracing`, `experiment`, `batch_invariance`, `plans`, `mitigation`, `conformance`, `config_sets` | PyTorch, Transformers |
 | Reporting and CLI | `reporting`, `batch_reporting`, `mitigation_reporting`, `conformance_reporting`, `cli/` | Matplotlib (figures only) |
+| HTML report | `html_report` (`cli/report.py`, `--html`) | Standard library only. It reads result directories, never models |
 
-`tests/test_architecture.py` enforces the boundary. Every Core and Analysis module, and the CLI entry point, must import without PyTorch, Transformers or Matplotlib.
+`tests/test_architecture.py` enforces the boundary. Every Core and Analysis module, the CLI entry point, `html_report`, `cli/report.py` and `cli/demo.py` must import without PyTorch, Transformers or Matplotlib. `demo` imports the model stack only when it runs.
 
 ## Data flow
 

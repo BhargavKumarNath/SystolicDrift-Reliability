@@ -12,6 +12,7 @@ What is implemented, what is verified and what is not. Every result is software 
 | 0.4.0 | Block-scaled formats, Hopper-inspired accumulation, accumulator mitigations | Complete (2026-11-29) | [arithmetic-formats](findings/arithmetic-formats.md) |
 | 0.5.0 | Selective precision and cost/accuracy optimisation | Complete (2026-11-29) | [selective-precision](findings/selective-precision.md) |
 | 1.0.0 | Performance, usability and log-prob conformance | Complete (2026-11-29) | [performance](findings/performance.md), [logprob-conformance](findings/logprob-conformance.md) |
+| 1.1.0 | Offline `demo`, single-file HTML reports, bring-your-own-model guide | Complete (2026-12-02) | None. The demo uses random weights and demonstrates the method only |
 
 Canonical result directories and their git provenance are listed in [results-format.md](results-format.md#provenance-of-the-canonical-results).
 
@@ -41,11 +42,11 @@ Canonical result directories and their git provenance are listed in [results-for
 
 ## Verification
 
-Last full local run on 2026-12-01 (M1, 8 GB, Python 3.12):
+Last full local run on 2026-12-02 (M1, 8 GB, Python 3.12, v1.1.0):
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
-uv run pytest        # 542 passed, 3 skipped
+uv run pytest        # 567 passed, 3 skipped
 ```
 
 On GitHub, `CI` passes on the head commit. The `Numerical regression` workflow (then 13 shards, now 4 jobs) passed on `f8e0410` (v1.0.1, run 46743870117, second attempt after a macOS runner shortage). See [ci.md](ci.md) for the jobs, gate scripts and tolerances.
