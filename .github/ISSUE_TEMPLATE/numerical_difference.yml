@@ -1,0 +1,23 @@
+name: Numerical difference
+description: A result does not reproduce a committed one
+labels: [numerics]
+body:
+  - type: textarea
+    id: diff
+    attributes:
+      label: Output of reproduce --diff or diff
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: environment block of your manifest.json
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: checks block of your summary.json
+      render: json

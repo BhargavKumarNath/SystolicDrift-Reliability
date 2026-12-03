@@ -27,12 +27,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 REPO = Path(__file__).resolve().parents[1]
-V02 = REPO / "results/model_impact/experiment_20261128T150446Z_cd7dfd45"
-V03_CPU = REPO / "results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7"
-V03_MPS = REPO / "results/batch_invariance/experiment_20261128T234653Z_8c001952"
-V04_IMPACT = REPO / "results/arithmetic_impact/experiment_20261129T004835Z_27af3df5"
-V04_STUDY = REPO / "results/arithmetic_study/experiment_20261129T002720Z_202f47d1"
-V10_CONFORMANCE = REPO / "results/conformance/experiment_20261129T111645Z_fe110df5"
+V02 = REPO / "results/model_impact/experiment_20261203T213953Z_45b63a62"
+V03_CPU = REPO / "results/batch_invariance/experiment_20261203T214049Z_a8d2a918"
+V03_MPS = REPO / "results/batch_invariance/experiment_20261203T214237Z_9d0beadc"
+V04_IMPACT = REPO / "results/arithmetic_impact/experiment_20261203T214409Z_5a015712"
+V04_STUDY = REPO / "results/arithmetic_study/experiment_20261203T214414Z_202f47d1"
+V10_CONFORMANCE = REPO / "results/conformance/experiment_20261203T214834Z_dd7f7813"
 V10_BENCH = REPO / "results/benchmarks/core_m1.json"
 V10_REPRO = REPO / "results/benchmarks/v1_0_reproduction.json"
 

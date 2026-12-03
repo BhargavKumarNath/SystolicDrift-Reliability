@@ -1,6 +1,6 @@
 # Findings: projection precision impact
 
-Canonical result: `results/model_impact/experiment_20261128T150446Z_cd7dfd45/`, plus `analysis/position_sensitivity.json` in that directory. Method: [methods/projection-impact.md](../methods/projection-impact.md).
+Canonical result: `results/model_impact/experiment_20261203T213953Z_45b63a62/`, plus `analysis/position_sensitivity.json` in that directory. Method: [methods/projection-impact.md](../methods/projection-impact.md).
 
 | Item | Value |
 | --- | --- |
@@ -136,9 +136,9 @@ These are layer-15 shapes over the four per-prompt matmuls. Other layers have id
 
 The baseline FP32 forward over all four prompts took 0.18 s.
 
-![Projection error vs final-logit impact](../../results/model_impact/experiment_20261128T150446Z_cd7dfd45/figures/projection_vs_logit_error.png)
+![Projection error vs final-logit impact](../../results/model_impact/experiment_20261203T213953Z_45b63a62/figures/projection_vs_logit_error.png)
 
-![Hidden-state propagation](../../results/model_impact/experiment_20261128T150446Z_cd7dfd45/figures/hidden_state_propagation.png)
+![Hidden-state propagation](../../results/model_impact/experiment_20261203T213953Z_45b63a62/figures/hidden_state_propagation.png)
 
 ## Limits
 
@@ -151,8 +151,8 @@ The baseline FP32 forward over all four prompts took 0.18 s.
 ## Reproduce
 
 ```bash
-uv run systolic-drift reproduce results/model_impact/experiment_20261128T150446Z_cd7dfd45 --diff
-uv run python scripts/analyze_position_sensitivity.py results/model_impact/experiment_20261128T150446Z_cd7dfd45
+uv run systolic-drift reproduce results/model_impact/experiment_20261203T213953Z_45b63a62 --diff
+uv run python scripts/analyze_position_sensitivity.py results/model_impact/experiment_20261203T213953Z_45b63a62
 ```
 
 The second command re-runs only the baseline forward pass (about 1.1 GB) and writes `analysis/position_sensitivity.json`.

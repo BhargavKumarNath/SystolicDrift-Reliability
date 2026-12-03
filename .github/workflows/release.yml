@@ -1,0 +1,97 @@
+# Release on a v* tag: build and verify, publish to PyPI with trusted publishing (OIDC, no stored
+# token), then create the GitHub Release. One-time PyPI setup: CONTRIBUTING.md#releasing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UV_LOCKED: "1"
+
+jobs:
+  build:
+    name: Build and verify distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          sync: "false"
+      - name: Check that the tag matches the project version and has release notes
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          test "$GITHUB_REF_NAME" = "v$version"
+          test -f "docs/releases/$GITHUB_REF_NAME.md"
+      - name: Build and check metadata
+        run: |
+          uv build
+          uvx twine check --strict dist/*
+      - name: Run the demo from the installed wheel
+        run: |
+          uv venv --python 3.12 /tmp/wheel-env
+          uv pip install --python /tmp/wheel-env/bin/python --torch-backend cpu dist/*.whl
+          cd /tmp
+          /tmp/wheel-env/bin/systolic-drift demo --html
+      - name: Collect release assets
+        run: |
+          mkdir assets
+          cp docs/samples/conformance-report.html assets/sample-conformance-report.html
+          cp "docs/releases/$GITHUB_REF_NAME.md" assets/notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-assets
+          path: assets/
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/systolic-drift
+    permissions:
+      id-token: write # OIDC token for trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: Create GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-assets
+          path: assets/
+      - name: Create the release with sdist, wheel and sample report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag
+          --title "$GITHUB_REF_NAME" --notes-file assets/notes.md
+          dist/* assets/sample-conformance-report.html

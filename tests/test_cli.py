@@ -263,12 +263,7 @@ def test_impact_reproduce_and_diff(tiny_checkpoint, prompts_file, tmp_path, caps
 
 def test_reproduce_legacy_manifests():
     """v0.2 to v0.5 manifests recorded `python scripts/run_*.py ...`; they map to subcommands."""
-    m = json.loads(
-        (
-            REPO
-            / "results/model_impact/experiment_20261128T150446Z_cd7dfd45/manifest.json"
-        ).read_text()
-    )
+    m = json.loads((REPO / "tests/fixtures/legacy_v02_manifest.json").read_text())
     assert recorded_invocation(m) == ("impact", [])
     cmd, argv = reproduction_argv(m, Path("out"), ["--device", "mps"])
     assert cmd == "impact"

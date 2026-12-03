@@ -1,7 +1,7 @@
 # v0.3 batch-invariance CI reference (GitHub-hosted macos-15-arm64)
 
 This directory holds a **CI reference only**. The canonical v0.3 result is still
-`results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7`, measured on the M1 running macOS 27.
+`results/batch_invariance/experiment_20261203T214049Z_a8d2a918` (bitwise identical to the earlier `20261128T234128Z_0e3dd5d7`), measured on the M1 running macOS 27.
 
 Bitwise batch invariance depends on the BLAS and SDPA kernels of the platform. On the
 GitHub runner the bitwise structure differs from the M1 reference:

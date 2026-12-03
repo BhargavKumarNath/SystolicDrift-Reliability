@@ -13,7 +13,7 @@ Output: ``<result_dir>/analysis/position_sensitivity.json``. The experiment arti
 are not modified. Inference only; peak memory is one FP32 model (about 1.1 GB for SmolLM2-135M).
 
     uv run python scripts/analyze_position_sensitivity.py \
-        results/model_impact/experiment_20261128T150446Z_cd7dfd45
+        results/model_impact/experiment_20261203T213953Z_45b63a62
 """
 
 import argparse

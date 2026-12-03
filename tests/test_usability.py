@@ -19,12 +19,12 @@ from systolic_drift.html_report import detect_kind, markdown_to_html, render_htm
 
 REPO = Path(__file__).resolve().parents[1]
 CANONICAL = {
-    "audit": REPO / "results/conformance/experiment_20261129T111645Z_fe110df5",
+    "audit": REPO / "results/conformance/experiment_20261203T214834Z_dd7f7813",
     "batch-audit": REPO
-    / "results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7",
-    "impact": REPO / "results/model_impact/experiment_20261128T150446Z_cd7dfd45",
+    / "results/batch_invariance/experiment_20261203T214049Z_a8d2a918",
+    "impact": REPO / "results/model_impact/experiment_20261203T213953Z_45b63a62",
     "mitigate": REPO / "results/mitigation/experiment_20261129T081501Z_cbab3aae",
-    "study": REPO / "results/arithmetic_study/experiment_20261129T002720Z_202f47d1",
+    "study": REPO / "results/arithmetic_study/experiment_20261203T214414Z_202f47d1",
 }
 
 

@@ -240,7 +240,7 @@ It needs no network to view: no CDN, web fonts or scripts. Hyperlinks in `report
 | `--out` | `<result-dir>/report.html` | Relative links in `report.md` (for example `demo` section links) resolve only next to the result directory |
 
 ```bash
-systolic-drift report results/conformance/experiment_20261129T111645Z_fe110df5 --out conformance.html
+systolic-drift report results/conformance/experiment_20261203T214834Z_dd7f7813 --out conformance.html
 ```
 
 ## configs
@@ -265,7 +265,7 @@ The command:
 Arguments after `--` are appended to the recorded command. argparse keeps the last value, so they override recorded options:
 
 ```bash
-systolic-drift reproduce results/model_impact/experiment_20261128T150446Z_cd7dfd45 --diff
+systolic-drift reproduce results/model_impact/experiment_20261203T213953Z_45b63a62 --diff
 systolic-drift reproduce <dir> -- --device mps --no-figures
 systolic-drift reproduce <dir> --dry-run        # print the command only
 ```

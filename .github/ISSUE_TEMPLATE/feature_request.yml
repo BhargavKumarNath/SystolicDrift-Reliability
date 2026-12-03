@@ -1,0 +1,14 @@
+name: Feature request
+description: A new capability, format or model family
+labels: [enhancement]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What question should it answer?
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Proposed method and references

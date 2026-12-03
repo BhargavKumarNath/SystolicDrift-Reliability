@@ -1,0 +1,346 @@
+{
+  "experiment_id": "20261203T214850Z_893fdcfc",
+  "model_id": "systolic-drift-demo/random-llama",
+  "resolved_revision": null,
+  "device": "cpu",
+  "model_dtype": "float32",
+  "scope_units": 28,
+  "full_decoder_coverage": true,
+  "num_calibration_prompts": 4,
+  "num_holdout_prompts": 4,
+  "checks": {
+    "baseline_deterministic": true,
+    "holdout_baseline_deterministic": true,
+    "plan_control_passed": true,
+    "plan_repeat_passed": true,
+    "all_upstream_hidden_states_unchanged": true,
+    "all_profiles_upstream_unchanged": true
+  },
+  "plans_calibration": 15,
+  "plans_holdout": 8,
+  "skipped": [],
+  "noise_floor_kl_mean": {
+    "calibration": 8.552126097878858e-13,
+    "holdout": 9.241097736571305e-13
+  },
+  "frontiers": {
+    "bf16-accumulation": {
+      "acc_add_bits_per_mac": [
+        "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+        "bf16-accumulation.uniform.bf16_bf16acc_chunk16_rne",
+        "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+        "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+        "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most8"
+      ],
+      "acc_state_bits_per_output": [
+        "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+        "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most2",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most4",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most8",
+        "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16"
+      ]
+    }
+  },
+  "selections": [
+    {
+      "family": "bf16-accumulation",
+      "budget": "loose",
+      "max_kl_mean": 0.01,
+      "max_flip_rate": 0.05,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+      "cost": 9.145833333333334,
+      "kl_mean": 0.00048695923983291386,
+      "greedy_flip_rate": 0.03125,
+      "holdout_kl_mean": 0.0005836851960742031,
+      "holdout_greedy_flip_rate": 0.046875,
+      "holdout_satisfied": true
+    },
+    {
+      "family": "bf16-accumulation",
+      "budget": "moderate",
+      "max_kl_mean": 0.001,
+      "max_flip_rate": 0.025,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16",
+      "cost": 18.88888888888889,
+      "kl_mean": 0.0002408562648786135,
+      "greedy_flip_rate": 0.0234375,
+      "holdout_kl_mean": 0.0002695743438045215,
+      "holdout_greedy_flip_rate": 0.015625,
+      "holdout_satisfied": true
+    },
+    {
+      "family": "bf16-accumulation",
+      "budget": "strict",
+      "max_kl_mean": 0.0001,
+      "max_flip_rate": 0.0,
+      "cost_axis": "acc_add_bits_per_mac",
+      "plan_id": null,
+      "cost": null,
+      "kl_mean": null,
+      "greedy_flip_rate": null,
+      "holdout_kl_mean": null,
+      "holdout_greedy_flip_rate": null,
+      "holdout_satisfied": null
+    }
+  ],
+  "plans": [
+    {
+      "plan_id": "reference.uniform.fp32_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "noise_floor",
+      "kl_mean": 8.552126097878858e-13,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 32.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.003333079281667109,
+      "greedy_flip_count": 17,
+      "acc_add_bits_per_mac": 8.0,
+      "acc_state_bits_per_output": 16.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_chunk16_rne",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.0007060500759878772,
+      "greedy_flip_count": 7,
+      "acc_add_bits_per_mac": 8.5,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_kahan",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 0.0002089911957437183,
+      "greedy_flip_count": 2,
+      "acc_add_bits_per_mac": 32.0,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 8.333391013425471e-05,
+      "greedy_flip_count": 2,
+      "acc_add_bits_per_mac": 24.0,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp64acc",
+      "prompt_set": "calibration",
+      "kind": "uniform",
+      "kl_mean": 8.365312966005872e-05,
+      "greedy_flip_count": 2,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0027693121150019935,
+      "greedy_flip_count": 13,
+      "acc_add_bits_per_mac": 8.222222222222221,
+      "acc_state_bits_per_output": 16.25,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0021743982739883968,
+      "greedy_flip_count": 11,
+      "acc_add_bits_per_mac": 8.666666666666666,
+      "acc_state_bits_per_output": 16.75,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most4",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0014677502812924978,
+      "greedy_flip_count": 9,
+      "acc_add_bits_per_mac": 9.777777777777779,
+      "acc_state_bits_per_output": 17.5,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0006475561886905597,
+      "greedy_flip_count": 4,
+      "acc_add_bits_per_mac": 12.88888888888889,
+      "acc_state_bits_per_output": 20.5,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.0002408562648786135,
+      "greedy_flip_count": 3,
+      "acc_add_bits_per_mac": 18.88888888888889,
+      "acc_state_bits_per_output": 26.25,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.reverse.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.least4",
+      "prompt_set": "calibration",
+      "kind": "reverse_control",
+      "kl_mean": 0.0033454687642086095,
+      "greedy_flip_count": 16,
+      "acc_add_bits_per_mac": 9.333333333333334,
+      "acc_state_bits_per_output": 17.5,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.reverse.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.least16",
+      "prompt_set": "calibration",
+      "kind": "reverse_control",
+      "kl_mean": 0.003113958082623871,
+      "greedy_flip_count": 16,
+      "acc_add_bits_per_mac": 16.0,
+      "acc_state_bits_per_output": 24.5,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.00048695923983291386,
+      "greedy_flip_count": 4,
+      "acc_add_bits_per_mac": 9.145833333333334,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "calibration",
+      "kind": "selective",
+      "kl_mean": 0.00020417744037684487,
+      "greedy_flip_count": 5,
+      "acc_add_bits_per_mac": 13.23611111111111,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_seq_rne",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.0036363762469559698,
+      "greedy_flip_count": 14,
+      "acc_add_bits_per_mac": 8.0,
+      "acc_state_bits_per_output": 16.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_bf16acc_chunk16_rne",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 0.0007999462556151454,
+      "greedy_flip_count": 7,
+      "acc_add_bits_per_mac": 8.5,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.uniform.bf16_fp32acc_seq_rne",
+      "prompt_set": "holdout",
+      "kind": "uniform",
+      "kl_mean": 9.451951571326199e-05,
+      "greedy_flip_count": 3,
+      "acc_add_bits_per_mac": 24.0,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most1",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.003013941625783846,
+      "greedy_flip_count": 12,
+      "acc_add_bits_per_mac": 8.222222222222221,
+      "acc_state_bits_per_output": 16.25,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most2",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.0005836851960742031,
+      "greedy_flip_count": 6,
+      "acc_add_bits_per_mac": 9.145833333333334,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_chunk16_rne+bf16_fp32acc_seq_rne.most8",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.00022652451013921248,
+      "greedy_flip_count": 3,
+      "acc_add_bits_per_mac": 13.23611111111111,
+      "acc_state_bits_per_output": 32.0,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "bf16-accumulation.selective.bf16_bf16acc_seq_rne+bf16_fp32acc_seq_rne.most16",
+      "prompt_set": "holdout",
+      "kind": "selective",
+      "kl_mean": 0.0002695743438045215,
+      "greedy_flip_count": 2,
+      "acc_add_bits_per_mac": 18.88888888888889,
+      "acc_state_bits_per_output": 26.25,
+      "weight_bits_per_param": 16.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    },
+    {
+      "plan_id": "reference.uniform.fp32_fp64acc",
+      "prompt_set": "holdout",
+      "kind": "noise_floor",
+      "kl_mean": 9.241097736571305e-13,
+      "greedy_flip_count": 0,
+      "acc_add_bits_per_mac": 53.0,
+      "acc_state_bits_per_output": 64.0,
+      "weight_bits_per_param": 32.0,
+      "promotion_fp32_adds_per_mac": 0.0
+    }
+  ]
+}

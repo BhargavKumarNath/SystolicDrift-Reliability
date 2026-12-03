@@ -17,7 +17,7 @@
 # with the M1 reference is reported, not gated.
 source "$(dirname "$0")/_lib.sh"
 
-REFERENCE=results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7
+REFERENCE=results/batch_invariance/experiment_20261203T214049Z_a8d2a918
 RUNNER_REFERENCE=results/ci_reference/macos-15-arm64/batch_invariance
 dir=$(result_dir "$1")
 by_id=(--key comparison_id --require-all)
