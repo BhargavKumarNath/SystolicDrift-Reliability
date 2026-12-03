@@ -1,5 +1,5 @@
 # Release on a v* tag: build and verify, publish to PyPI with trusted publishing (OIDC, no stored
-# token), then create the GitHub Release. One-time PyPI setup: docs/development.md#releasing.
+# token), then create the GitHub Release. One-time PyPI setup: CONTRIBUTING.md#releasing.
 name: Release
 
 on:

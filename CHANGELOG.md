@@ -1,6 +1,6 @@
 # Changelog
 
-Each release adds one capability, and its canonical result is committed under `results/`. Methods and findings live in [`docs/`](docs/README.md).
+Each release adds one capability, and its canonical result is committed under `results/`. Methods and findings live in [`docs/`](docs).
 
 ## 1.1.1 (2026-12-03)
 
@@ -9,7 +9,7 @@ Release engineering. No numerical behaviour changed.
 - **Provenance:** every canonical result except selective precision was re-run from a clean tree (`git.dirty = false`), matched its predecessor at zero tolerance, and replaced it. See [docs/results-format.md](docs/results-format.md#provenance-of-the-canonical-results).
 - **Release:** PyPI metadata (keywords, classifiers, project URLs, `docs/pypi.md` as the package readme) and `release.yml` (trusted publishing and a GitHub Release on `v*` tags).
 - **Repository:** `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`, issue and pull request templates, social preview image.
-- **Docs:** last green regression run updated to `47017691179`; the 2026-11-29 nightly failure is documented in [docs/ci.md](docs/ci.md).
+- **Docs:** internal process documents folded into [CONTRIBUTING.md](CONTRIBUTING.md); the 2026-11-29 nightly failure is documented there.
 
 ## 1.1.0 (2026-12-02)
 

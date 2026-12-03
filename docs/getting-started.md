@@ -119,5 +119,5 @@ Raw prompt text is written to disk only with `--store-prompt-text`. Token ids ar
 
 - [bring-your-own-model.md](bring-your-own-model.md) to run on your own checkpoint.
 - [cli-reference.md](cli-reference.md) for every option.
-- [methods/](README.md#methods) for what each experiment measures.
-- [development.md](development.md) before changing code.
+- [methods/](methods) for what each experiment measures.
+- [CONTRIBUTING.md](../CONTRIBUTING.md) before changing code.

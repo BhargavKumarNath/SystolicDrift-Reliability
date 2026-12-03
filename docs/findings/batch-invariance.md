@@ -127,7 +127,7 @@ The GitHub runner (macos-15-arm64, macOS 15.8.2, 3 threads) differs from the M1:
 - batched requests (B = 2, 4, 8, composition) are not equal to the solo reference;
 - several 16-token prefill chunks are equal.
 
-Validity and magnitudes still pass, and two runner runs agree bitwise. The finding: bitwise CPU batch invariance differs between macOS 15 and macOS 27 builds of the same torch (2.15.0, Accelerate). Thread count also differed (3 vs 4). It did not matter on the M1, but was not re-tested on the runner. Details are in [ci.md](../ci.md#runner-specific-reference).
+Validity and magnitudes still pass, and two runner runs agree bitwise. The finding: bitwise CPU batch invariance differs between macOS 15 and macOS 27 builds of the same torch (2.15.0, Accelerate). Thread count also differed (3 vs 4). It did not matter on the M1, but was not re-tested on the runner. Details are in [the runner reference](../../results/ci_reference/macos-15-arm64/batch_invariance/PROVENANCE.md).
 
 ## Limits
 

@@ -77,5 +77,5 @@ To compare a new run with the canonical CPU result bitwise, use `logits_metrics.
 
 - Llama family in FP32, verified on SmolLM2-135M. bf16 and fp16 are not validated.
 - Teacher-forced only. Chunked prefill is B = 1. Decode-time batching and generation are not tested.
-- Results are properties of a backend (torch version, BLAS, attention implementation, OS, hardware, thread count), not of the model. The CI runner differs from the M1 (see [ci.md](../ci.md#runner-specific-reference)).
+- Results are properties of a backend (torch version, BLAS, attention implementation, OS, hardware, thread count), not of the model. The CI runner differs from the M1 (see the [runner reference](../../results/ci_reference/macos-15-arm64/batch_invariance/PROVENANCE.md)).
 - No NVIDIA, vLLM or multi-GPU behaviour is measured or emulated.

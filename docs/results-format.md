@@ -63,7 +63,7 @@ systolic-drift diff <dir_a> <dir_b> --rtol 1e-6       # numeric cells within ato
 systolic-drift reproduce <dir> --diff                 # re-run from the manifest, then diff
 ```
 
-CI uses `scripts/ci/compare_results.py` instead, because it needs per-column tolerances and row filters. See [ci.md](ci.md#comparator).
+CI uses `scripts/ci/compare_results.py` instead, because it needs per-column tolerances and row filters. See [CONTRIBUTING.md](../CONTRIBUTING.md#continuous-integration).
 
 ## Committed results
 
