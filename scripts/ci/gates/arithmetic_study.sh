@@ -9,7 +9,7 @@
 # counts, labels and configuration columns are exact.
 source "$(dirname "$0")/_lib.sh"
 
-REFERENCE=results/arithmetic_study/experiment_20261129T002720Z_202f47d1/study.csv
+REFERENCE=results/arithmetic_study/experiment_20261203T214414Z_202f47d1/study.csv
 cmp=(--reference "$REFERENCE" --candidate "$(result_dir "$1")/study.csv" --key row_id --require-all)
 
 compare --title "Arithmetic study: error metrics (near exact)" "${cmp[@]}" \

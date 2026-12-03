@@ -4,8 +4,8 @@ Canonical results:
 
 | Level | Directory | Size |
 | --- | --- | --- |
-| Model | `results/arithmetic_impact/experiment_20261129T004835Z_27af3df5` | 108 interventions: layers 0, 15, 29 x `q_proj`, `down_proj` x 18 configurations; 4 prompts, 80 positions |
-| Matmul | `results/arithmetic_study/experiment_20261129T002720Z_202f47d1` | 138 rows, seed 0 |
+| Model | `results/arithmetic_impact/experiment_20261203T214409Z_5a015712` | 108 interventions: layers 0, 15, 29 x `q_proj`, `down_proj` x 18 configurations; 4 prompts, 80 positions |
+| Matmul | `results/arithmetic_study/experiment_20261203T214414Z_202f47d1` | 138 rows, seed 0 |
 
 Method and sources: [methods/arithmetic-formats.md](../methods/arithmetic-formats.md).
 
@@ -152,7 +152,7 @@ Medians over the six targets:
 
 ![BF16 accumulation mitigations at model level](../../figures/v04_mitigations_model_level.png)
 
-![Hopper-inspired accumulation error vs promotion interval](../../results/arithmetic_study/experiment_20261129T002720Z_202f47d1/figures/hopper_accumulation_vs_nc.png)
+![Hopper-inspired accumulation error vs promotion interval](../../results/arithmetic_study/experiment_20261203T214414Z_202f47d1/figures/hopper_accumulation_vs_nc.png)
 
 ## Limits
 
@@ -163,6 +163,6 @@ Medians over the six targets:
 ## Reproduce
 
 ```bash
-uv run systolic-drift reproduce results/arithmetic_impact/experiment_20261129T004835Z_27af3df5 --diff
+uv run systolic-drift reproduce results/arithmetic_impact/experiment_20261203T214409Z_5a015712 --diff
 uv run systolic-drift study --output-root out/study    # study.csv is byte-identical on repeat
 ```

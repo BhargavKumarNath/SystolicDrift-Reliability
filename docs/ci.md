@@ -57,7 +57,7 @@ The `regression` job is one matrix of four jobs, one per area, with `fail-fast: 
 
 **Regression gate** needs the matrix, lists every job's conclusion through the Actions API (`permissions: actions: read`), and fails unless the matrix succeeded. Until 2026-12-02 the same experiments ran as 13 parallel shards. Grouping them cut the macOS jobs per run from 13 to 4, at the cost of a longer wall time (the selective-precision job is the longest, about an hour on the runner).
 
-The last green run on `main` is [46743870117](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/46743870117) (commit `f8e0410`, then still as 13 shards, on its second attempt after a runner shortage).
+The last green run on `main` is [47017691179](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/47017691179) (commit `108c1dc`, nightly, 2026-12-03, all four jobs on the first attempt).
 
 ### Runner shortages
 
@@ -149,7 +149,24 @@ scripts/ci/gates/projection_impact.sh out/precision
 
 The "Core kernel benchmark (OS)" job runs `scripts/benchmark_core.py --repeats 5` on macOS 15 and Ubuntu, and uploads `out/benchmarks/core_<os>.json` (kept 30 days).
 
+A manual run on `main` is recorded here: [47211100794](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/47211100794) (2026-12-03). The previous scheduled run, 46457610193, failed only because its macOS job never got a runner.
+
 Timings are informational. The job fails only if the vectorised engine stops matching the cycle engine bitwise, which the benchmark checks before timing.
+
+## Incident: scheduled Numerical regression, 2026-11-29
+
+Run [46259471598](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/46259471598) (nightly, commit `371e011`) failed in five of its 13 jobs.
+
+**Cause.** The gate tolerances had been calibrated on the M1 and an MPS proxy only, never on the GitHub runner (`macos-15-arm64`), whose FP32 backend differs at rounding level. This was not a code regression. The push run on the same commit had failed too.
+
+| Job | Failing check |
+| --- | --- |
+| Systolic ablation | 5 of 96 FP16/BF16 rows outside the relative bounds (worst `top1p_rel_l2` shift 9.0e-2 against a bound of 2e-2) |
+| Batch invariance | 32 of 132 `bitwise_equal` outcomes differ from the M1 reference (platform BLAS and SDPA kernels) |
+| Mitigation, `bf16-accumulation` | Ranked plans swapped a unit at the `k` boundary, changing the unit digest and one plan's analytical cost, both gated exactly |
+| Mitigation, `fp8-promotion` and `weight-format` | The noise-floor plan's median injected error (FP32 rounding level) exceeded the ratio bound of 1.1 |
+
+**Fix.** Commit `da74aa7` (same day) recalibrated every affected check from two bitwise-identical runner runs: wider ablation bounds, a runner reference for the bitwise structure (`results/ci_reference/`), `check_plan_selection.py` in place of cross-platform unit digests, and a 1e-6 floor on the noise-floor ratio. The evidence is in the gate script comments. The next push run, [46269096075](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/46269096075), passed.
 
 ## Dependabot
 

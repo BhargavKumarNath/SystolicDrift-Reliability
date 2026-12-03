@@ -10,7 +10,7 @@
 # rows are at rounding level (<= 5.2e-7) and get an absolute bound. Bounds keep about a 5x margin.
 source "$(dirname "$0")/_lib.sh"
 
-REFERENCE=results/arithmetic_impact/experiment_20261129T004835Z_27af3df5/projection_metrics.csv
+REFERENCE=results/arithmetic_impact/experiment_20261203T214409Z_5a015712/projection_metrics.csv
 dir=$(result_dir "$1")
 cmp=(--reference "$REFERENCE" --candidate "$dir/projection_metrics.csv" --key intervention_id --require-all)
 HOPPER="fp8t_hopper_nc16|fp8t_hopper_nc32|fp8t_hopper_nc64|fp8t_hopper_nc128|fp8t_hopper_nc256|fp8t_hopper_ncinf"

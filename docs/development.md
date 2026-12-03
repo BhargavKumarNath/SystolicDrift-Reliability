@@ -80,7 +80,7 @@ The slow tests live in `test_model_impact.py`, `test_batch_invariance.py` and `t
 uv run python scripts/run_experiments.py --source huggingface   # systolic ablation -> results/
 uv run python scripts/make_charts.py                            # ablation charts -> figures/
 uv run python scripts/make_showcase_figures.py                  # README figures -> figures/, from committed results
-uv run python scripts/analyze_position_sensitivity.py results/model_impact/experiment_20261128T150446Z_cd7dfd45
+uv run python scripts/analyze_position_sensitivity.py results/model_impact/experiment_20261203T213953Z_45b63a62
 uv run python scripts/benchmark_core.py --repeats 5             # Core timings, checks engine parity first
 ```
 
@@ -92,5 +92,40 @@ Replacing a canonical result changes what CI gates against. Re-run the experimen
 To check that a code change leaves results unchanged:
 
 ```bash
-uv run systolic-drift reproduce results/model_impact/experiment_20261128T150446Z_cd7dfd45 --diff -- --no-figures
+uv run systolic-drift reproduce results/model_impact/experiment_20261203T213953Z_45b63a62 --diff -- --no-figures
 ```
+
+## Releasing
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`. It checks that the tag equals the version in `pyproject.toml` and that `docs/releases/<tag>.md` exists, builds the sdist and wheel, runs `twine check` and the demo from the wheel, publishes to PyPI, then creates the GitHub Release with the sdist, wheel and sample HTML report. A version published to PyPI cannot be uploaded again, so a fix needs a new version.
+
+The package readme is [`pypi.md`](pypi.md), because PyPI does not resolve the repository-relative links in the main README.
+
+### One-time setup (manual)
+
+Publishing uses PyPI trusted publishing (OIDC), so no token is stored.
+
+1. Create a PyPI account and enable two-factor authentication.
+2. On <https://pypi.org/manage/account/publishing/>, add a pending GitHub publisher:
+
+   | Field | Value |
+   | --- | --- |
+   | PyPI project name | `systolic-drift` |
+   | Owner | `BhargavKumarNath` |
+   | Repository name | `SystolicDrift-Reliability` |
+   | Workflow name | `release.yml` |
+   | Environment name | `pypi` |
+
+3. In the GitHub repository, under **Settings**, **Environments**, create `pypi`. Add yourself as a required reviewer so that each publish waits for approval, and limit deployment to `v*` tags.
+
+A pending publisher does not reserve the name until the first upload.
+
+### Each release
+
+1. Update the version in `pyproject.toml`, run `uv lock`, and update `CITATION.cff` and `CHANGELOG.md`.
+2. Write `docs/releases/v<version>.md`.
+3. Merge, wait for **CI gate** and **Regression gate**, then tag the merge commit and push the tag.
+
+## Social preview
+
+`uv run python scripts/make_social_preview.py` writes `docs/social-preview.png` (1280x640) from committed figures. GitHub has no API for it: upload it under **Settings**, **General**, **Social preview**.

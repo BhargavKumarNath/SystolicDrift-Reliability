@@ -1,8 +1,8 @@
 # Findings: batch invariance
 
 Canonical results:
-- **CPU:** `results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7/` (72 s originally, 50 s with v1.0; peak RSS about 1.4 GB).
-- **MPS:** `results/batch_invariance/experiment_20261128T234653Z_8c001952/` (165 s, peak footprint 1.9 GB). Measured locally only.
+- **CPU:** `results/batch_invariance/experiment_20261203T214049Z_a8d2a918/` (72 s originally, 50 s with v1.0; peak RSS about 1.4 GB).
+- **MPS:** `results/batch_invariance/experiment_20261203T214237Z_9d0beadc/` (165 s, peak footprint 1.9 GB). Measured locally only.
 
 Method: [methods/batch-invariance.md](../methods/batch-invariance.md).
 
@@ -139,6 +139,6 @@ Validity and magnitudes still pass, and two runner runs agree bitwise. The findi
 ## Reproduce
 
 ```bash
-uv run systolic-drift reproduce results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7 --diff
+uv run systolic-drift reproduce results/batch_invariance/experiment_20261203T214049Z_a8d2a918 --diff
 uv run systolic-drift batch-audit --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2 --device mps
 ```

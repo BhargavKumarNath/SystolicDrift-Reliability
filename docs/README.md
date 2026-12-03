@@ -46,11 +46,11 @@ Each findings doc reports one canonical run of SmolLM2-135M, made on an Apple M1
 | Findings | Canonical result |
 | --- | --- |
 | [findings/systolic-ablation.md](findings/systolic-ablation.md) | `results/ablation_summary.csv` |
-| [findings/projection-impact.md](findings/projection-impact.md) | `results/model_impact/experiment_20261128T150446Z_cd7dfd45` |
-| [findings/batch-invariance.md](findings/batch-invariance.md) | `results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7` (CPU), `..._234653Z_8c001952` (MPS) |
-| [findings/arithmetic-formats.md](findings/arithmetic-formats.md) | `results/arithmetic_impact/experiment_20261129T004835Z_27af3df5`, `results/arithmetic_study/experiment_20261129T002720Z_202f47d1` |
+| [findings/projection-impact.md](findings/projection-impact.md) | `results/model_impact/experiment_20261203T213953Z_45b63a62` |
+| [findings/batch-invariance.md](findings/batch-invariance.md) | `results/batch_invariance/experiment_20261203T214049Z_a8d2a918` (CPU), `..._234653Z_8c001952` (MPS) |
+| [findings/arithmetic-formats.md](findings/arithmetic-formats.md) | `results/arithmetic_impact/experiment_20261203T214409Z_5a015712`, `results/arithmetic_study/experiment_20261203T214414Z_202f47d1` |
 | [findings/selective-precision.md](findings/selective-precision.md) | `results/mitigation/experiment_20261129T081501Z_cbab3aae` |
-| [findings/logprob-conformance.md](findings/logprob-conformance.md) | `results/conformance/experiment_20261129T111645Z_fe110df5` |
+| [findings/logprob-conformance.md](findings/logprob-conformance.md) | `results/conformance/experiment_20261203T214834Z_dd7f7813` |
 | [findings/performance.md](findings/performance.md) | `results/benchmarks/core_m1.json`, `results/benchmarks/v1_0_reproduction.json` |
 
 ## Samples

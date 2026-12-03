@@ -8,7 +8,7 @@
 # FP32-rounding-level metrics use absolute bounds.
 source "$(dirname "$0")/_lib.sh"
 
-REFERENCE=results/model_impact/experiment_20261128T150446Z_cd7dfd45/projection_metrics.csv
+REFERENCE=results/model_impact/experiment_20261203T213953Z_45b63a62/projection_metrics.csv
 dir=$(result_dir "$1")
 cand="$dir/projection_metrics.csv"
 cmp=(--reference "$REFERENCE" --candidate "$cand" --key intervention_id --require-all)

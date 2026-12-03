@@ -1,0 +1,79 @@
+{
+  "experiment_id": "20261203T214414Z_202f47d1",
+  "schema_version": "0.4",
+  "kind": "arithmetic_study",
+  "spec": {
+    "m": 16,
+    "n": 64,
+    "hopper_k": [
+      256,
+      1024,
+      4096
+    ],
+    "promotion_intervals": [
+      16,
+      32,
+      64,
+      128,
+      256,
+      null
+    ],
+    "block_k": 1024,
+    "block_formats": [
+      "mxfp4",
+      "mxfp8_e4m3",
+      "nvfp4"
+    ],
+    "block_sizes": [
+      16,
+      32,
+      64
+    ],
+    "outlier_factors": [
+      1.0,
+      10.0,
+      100.0
+    ],
+    "outlier_channels": [
+      5,
+      300,
+      301,
+      777
+    ],
+    "reduction_formats": [
+      "bf16",
+      "mxfp8_e4m3",
+      "mxfp4"
+    ],
+    "chunk_sizes": [
+      8,
+      16,
+      32,
+      64,
+      128,
+      null
+    ],
+    "sr_seeds": [
+      0,
+      1,
+      2
+    ],
+    "weight_std": 0.05,
+    "seed": 0
+  },
+  "environment": {
+    "python": "3.12.15",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "numpy": "2.5.5",
+    "systolic_drift_version": "1.1.0",
+    "git": {
+      "commit": "108c1dcf925f2692511fee6691ce8af7a6fcd2d4",
+      "dirty": false,
+      "dirty_paths": []
+    },
+    "measured_wall_time_s": 1.411
+  },
+  "data": "synthetic Gaussian, NumPy PCG64, seeds derived from spec.seed",
+  "command": "python scripts/run_arithmetic_study.py --output-root systolic-drift-results/rerun/arithmetic_study"
+}

@@ -70,15 +70,15 @@ CI uses `scripts/ci/compare_results.py` instead, because it needs per-column tol
 | Path | What |
 | --- | --- |
 | `results/ablation_summary.csv`, `results/ablation_details.json` | Canonical systolic ablation |
-| `results/model_impact/experiment_20261128T150446Z_cd7dfd45` | Canonical projection impact |
-| `results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7` | Canonical batch invariance, CPU |
-| `results/batch_invariance/experiment_20261128T234653Z_8c001952` | Batch invariance, MPS (not gated in CI) |
-| `results/arithmetic_impact/experiment_20261129T004835Z_27af3df5` | Canonical arithmetic impact |
-| `results/arithmetic_study/experiment_20261129T002720Z_202f47d1` | Canonical arithmetic study |
+| `results/model_impact/experiment_20261203T213953Z_45b63a62` | Canonical projection impact |
+| `results/batch_invariance/experiment_20261203T214049Z_a8d2a918` | Canonical batch invariance, CPU |
+| `results/batch_invariance/experiment_20261203T214237Z_9d0beadc` | Batch invariance, MPS (not gated in CI) |
+| `results/arithmetic_impact/experiment_20261203T214409Z_5a015712` | Canonical arithmetic impact |
+| `results/arithmetic_study/experiment_20261203T214414Z_202f47d1` | Canonical arithmetic study |
 | `results/mitigation/experiment_20261129T081501Z_cbab3aae` | Canonical selective precision |
 | `results/mitigation_mps/experiment_20261129T094344Z_d759bd13` | Selective precision on MPS, used to calibrate CI tolerances |
-| `results/conformance/experiment_20261129T111645Z_fe110df5` | Canonical log-prob conformance |
-| `results/demo/experiment_20261202T150214Z_f0f02a35` | `systolic-drift demo --html` sample on a random-weight model. Demonstrates the method; not a finding and not gated in CI |
+| `results/conformance/experiment_20261203T214834Z_dd7f7813` | Canonical log-prob conformance |
+| `results/demo/experiment_20261203T214837Z_9e045183` | `systolic-drift demo --html` sample on a random-weight model. Demonstrates the method; not a finding and not gated in CI |
 | `docs/samples/conformance-report.html` | The canonical conformance result rendered by `systolic-drift report` (the result directory itself is unchanged) |
 | `results/benchmarks/core_m1.json` | Core kernel timings on the M1 |
 | `results/benchmarks/v1_0_reproduction.json` | Zero-tolerance re-runs of every canonical result, with wall times |
@@ -86,19 +86,31 @@ CI uses `scripts/ci/compare_results.py` instead, because it needs per-column tol
 
 ## Provenance of the canonical results
 
-Each manifest records `git.commit` and `git.dirty` at run time. Every canonical result was produced while the code that made it was still uncommitted, so `git.dirty` is `true` and `git.commit` is the parent of the commit that added the result. The manifests are left as written, because editing them would falsify the record. The table maps each result to the commit that introduced it.
+Each manifest records `git.commit` and `git.dirty` at run time.
+
+On 2026-12-03 every canonical experiment except selective precision was re-run from a clean checkout of `main` at `108c1dc` and compared with the result it replaced using `systolic-drift diff` at `rtol = atol = 0`. All were identical, including the summaries, attribution and logit digests, so the new directories replaced the old ones. The old directories remain in git history at `108c1dc`.
+
+| Result | Recorded `git.commit` | Recorded `dirty` | Replaced (identical) |
+| --- | --- | --- | --- |
+| `model_impact/experiment_20261203T213953Z_45b63a62` | `108c1dc` | false | `20261128T150446Z_cd7dfd45` |
+| `batch_invariance/experiment_20261203T214049Z_a8d2a918` | `108c1dc` | false | `20261128T234128Z_0e3dd5d7` |
+| `batch_invariance/experiment_20261203T214237Z_9d0beadc` | `108c1dc` | false | `20261128T234653Z_8c001952` |
+| `arithmetic_impact/experiment_20261203T214409Z_5a015712` | `108c1dc` | false | `20261129T004835Z_27af3df5` |
+| `arithmetic_study/experiment_20261203T214414Z_202f47d1` | `108c1dc` | false | `20261129T002720Z_202f47d1` |
+| `conformance/experiment_20261203T214834Z_dd7f7813` | `108c1dc` | false | `20261129T111645Z_fe110df5` |
+| `demo/experiment_20261203T214837Z_9e045183` | `108c1dc` | false | `20261202T150214Z_f0f02a35` |
+
+The recorded `--output-root` of these runs is the ignored directory `systolic-drift-results/rerun/`. They were written there because uncommitted files under `results/` would have marked the later runs dirty, and were then moved to `results/` unchanged. `reproduce` ignores the recorded output root.
+
+The systolic ablation has no manifest. Its re-run on the same day matched `ablation_summary.csv` in every non-wall-clock cell, so the committed files were kept.
+
+The two selective-precision results were not re-run (over 30 minutes each) and still record `git.dirty = true`, because they were produced while their code was uncommitted:
 
 | Result | Recorded `git.commit` | Recorded `dirty` | Commit that added it |
 | --- | --- | --- | --- |
-| `model_impact/experiment_20261128T150446Z_cd7dfd45` | `bcd5b7e` | true | `a0a2152` |
-| `batch_invariance/experiment_20261128T234128Z_0e3dd5d7` | `a0a2152` | true | `89a26ff` |
-| `batch_invariance/experiment_20261128T234653Z_8c001952` | `a0a2152` | true | `89a26ff` |
-| `arithmetic_impact/experiment_20261129T004835Z_27af3df5` | `89a26ff` | true | `1bd83e3` |
-| `arithmetic_study/experiment_20261129T002720Z_202f47d1` | none recorded | not recorded | `1bd83e3` |
 | `mitigation/experiment_20261129T081501Z_cbab3aae` | `1bd83e3` | true | `371e011` |
 | `mitigation_mps/experiment_20261129T094344Z_d759bd13` | `1bd83e3` | true | `371e011` |
-| `conformance/experiment_20261129T111645Z_fe110df5` | `371e011` | true | `da74aa7` |
 
-The reproducibility claim does not rest on the commit field. The v1.0 reproduction (`results/benchmarks/v1_0_reproduction.json`) re-ran every canonical experiment from its manifest on the v1.0 code and matched the committed result at zero tolerance (`rtol = atol = 0`).
+Their manifests are left as written, because editing them would falsify the record. `results/benchmarks/v1_0_reproduction.json` records that the canonical mitigation result matched a v1.0 re-run at zero tolerance. It names the result directories as they were at the time.
 
-New manifests also record `git.dirty_paths`, the uncommitted files outside `results/` (at most 50), so a dirty run says what differed from `git.commit`. `dirty_paths` is `null` when git is unavailable. The canonical manifests predate this field. Commit before a canonical run to get `dirty = false`.
+Manifests record `git.dirty_paths`, the uncommitted files outside `results/` (at most 50), so a dirty run says what differed from `git.commit`. `dirty_paths` is `null` when git is unavailable. Commit before a canonical run to get `dirty = false`. Uncommitted result directories also count as dirty, so write a batch of canonical runs to an ignored directory first.

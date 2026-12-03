@@ -13,6 +13,7 @@ What is implemented, what is verified and what is not. Every result is software 
 | 0.5.0 | Selective precision and cost/accuracy optimisation | Complete (2026-11-29) | [selective-precision](findings/selective-precision.md) |
 | 1.0.0 | Performance, usability and log-prob conformance | Complete (2026-11-29) | [performance](findings/performance.md), [logprob-conformance](findings/logprob-conformance.md) |
 | 1.1.0 | Offline `demo`, single-file HTML reports, bring-your-own-model guide | Complete (2026-12-02) | None. The demo uses random weights and demonstrates the method only |
+| 1.1.1 | PyPI packaging, release workflow, community files, canonical results re-run from a clean tree | Prepared (2026-12-03), not yet released | None |
 
 Canonical result directories and their git provenance are listed in [results-format.md](results-format.md#provenance-of-the-canonical-results).
 
@@ -35,21 +36,21 @@ Canonical result directories and their git provenance are listed in [results-for
 | Packaging: CI across Python versions | PASS | `ci.yml` tests Python 3.10 and 3.13 on Ubuntu, 3.12 on macOS arm64 |
 | Packaging: numerical assumptions and unsupported hardware claims documented | PASS | [architecture.md](architecture.md), method docs, findings limitations |
 | CI: CLI smoke tests from the installed wheel | PASS | `ci.yml` `package` job |
-| CI: benchmarks as a non-gating scheduled job | IMPLEMENTED, never run | `.github/workflows/benchmarks.yml` (weekly and manual). It has no run on GitHub yet |
+| CI: benchmarks as a non-gating scheduled job | PASS | `.github/workflows/benchmarks.yml` (weekly and manual), run [47211100794](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/47211100794) on macOS and Ubuntu |
 | CI: Rust jobs | NOT APPLICABLE | No Rust core was added |
-| CI: release workflow | NOT IMPLEMENTED (by design) | Releases are tagged and published by hand |
+| CI: release workflow | IMPLEMENTED, not yet run | `.github/workflows/release.yml` builds, publishes to PyPI by trusted publishing and creates the GitHub Release on a `v*` tag |
 | CI: conformance regression with calibrated tolerances | PASS | `numerical-regression.yml` "Execution paths" job and `scripts/ci/gates/logprob_conformance.sh`. Planted regressions fail |
 
 ## Verification
 
-Last full local run on 2026-12-02 (M1, 8 GB, Python 3.12, v1.1.0):
+Last full local run on 2026-12-03 (M1, 8 GB, v1.1.1):
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
-uv run pytest        # 567 passed, 3 skipped
+uv run pytest        # 567 passed, 3 skipped (Python 3.10 and 3.13)
 ```
 
-On GitHub, `CI` passes on the head commit. The `Numerical regression` workflow (then 13 shards, now 4 jobs) passed on `f8e0410` (v1.0.1, run 46743870117, second attempt after a macOS runner shortage). See [ci.md](ci.md) for the jobs, gate scripts and tolerances.
+On GitHub, `Numerical regression` last passed on `108c1dc` (nightly run 47017691179). See [ci.md](ci.md) for the jobs, gate scripts and tolerances.
 
 ## Known limitations
 
@@ -60,4 +61,4 @@ On GitHub, `CI` passes on the head commit. The `Numerical regression` workflow (
 - **Speed.** v0.5 gains only 1.3x end to end because the sequential BF16 emulator dominates. A native kernel is the deferred option.
 - **Memory.** The conformance audit peaks at 2.2 to 2.7 GB RSS. Larger models need `--max-host-logit-elements` and fewer emulated candidates per run.
 - **Stochastic rounding** is implemented but was not used in the v0.5 selective-precision study, because v0.4 measured it worse than round-to-nearest-even at 5 of 6 model-level targets.
-- **Provenance.** Canonical manifests record `git.dirty = true`. See [results-format.md](results-format.md#provenance-of-the-canonical-results).
+- **Provenance.** The two selective-precision results record `git.dirty = true`; all other canonical results were produced from a clean tree. See [results-format.md](results-format.md#provenance-of-the-canonical-results).

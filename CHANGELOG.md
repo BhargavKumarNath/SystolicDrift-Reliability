@@ -2,11 +2,20 @@
 
 Each release adds one capability, and its canonical result is committed under `results/`. Methods and findings live in [`docs/`](docs/README.md).
 
+## 1.1.1 (2026-12-03)
+
+Release engineering. No numerical behaviour changed.
+
+- **Provenance:** every canonical result except selective precision was re-run from a clean tree (`git.dirty = false`), matched its predecessor at zero tolerance, and replaced it. See [docs/results-format.md](docs/results-format.md#provenance-of-the-canonical-results).
+- **Release:** PyPI metadata (keywords, classifiers, project URLs, `docs/pypi.md` as the package readme) and `release.yml` (trusted publishing and a GitHub Release on `v*` tags).
+- **Repository:** `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`, issue and pull request templates, social preview image.
+- **Docs:** last green regression run updated to `47017691179`; the 2026-11-29 nightly failure is documented in [docs/ci.md](docs/ci.md).
+
 ## 1.1.0 (2026-12-02)
 
 Usability: see what the tool does without downloading a model, read any result as one HTML file, and run on your own checkpoint. No existing numerical behaviour changed, and no committed result was modified.
 
-- **`systolic-drift demo`:** builds a seeded random-weight Llama (4 layers, hidden size 128) and a byte-level tokenizer in memory, then runs an execution-path audit (KV-cache decode, BF16), batch invariance, a format ladder (BF16, FP8, MXFP8, MXFP4, NVFP4) and a `bf16-accumulation` selective-precision search, offline, in about 16 s on an M1 CPU (0.4 GB peak RSS). Writes a normal, reproducible result directory with one subdirectory per section; `reproduce --diff` re-runs it bitwise. Output, `report.md`, the manifest and the HTML report all state that the weights are random. Sample: `results/demo/experiment_20261202T150214Z_f0f02a35`.
+- **`systolic-drift demo`:** builds a seeded random-weight Llama (4 layers, hidden size 128) and a byte-level tokenizer in memory, then runs an execution-path audit (KV-cache decode, BF16), batch invariance, a format ladder (BF16, FP8, MXFP8, MXFP4, NVFP4) and a `bf16-accumulation` selective-precision search, offline, in about 16 s on an M1 CPU (0.4 GB peak RSS). Writes a normal, reproducible result directory with one subdirectory per section; `reproduce --diff` re-runs it bitwise. Output, `report.md`, the manifest and the HTML report all state that the weights are random. Sample: `results/demo/experiment_20261203T214837Z_9e045183`.
 - **`systolic-drift report <dir> [--out FILE]`:** renders any `audit`, `batch-audit`, `impact`, `mitigate`, `study` or `demo` result directory as one self-contained HTML file. It contains the disclaimer, manifest summary, recorded and reproduce commands, key tables and the full report, with figures embedded as base64. No CDN, fonts or scripts. Standard library only (`systolic_drift.html_report`), so it imports without torch. Sample: `docs/samples/conformance-report.html`.
 - **`--html`** on `audit`, `batch-audit`, `impact`, `mitigate`, `study` and `demo` writes `report.html` next to `report.md`. Every experiment command now prints `Results:`, `Report:` and `HTML report:` lines.
 - **Bring your own model:** `docs/bring-your-own-model.md` covers supported architectures, every model command on a local checkpoint and on a Hub id, custom prompt files, memory and time, and troubleshooting. Every command in it was run. `scripts/make_tiny_checkpoint.py` writes a seeded tiny Llama checkpoint with a trained byte-level BPE tokenizer; `tests/test_usability.py` runs `audit`, `batch-audit`, `impact` and `mitigate` on it.
@@ -42,7 +51,7 @@ No numerical behaviour changed.
   - partition-based top-k, 10.6x;
   - every canonical result re-run and matched at zero tolerance;
   - native code deferred on profiling evidence.
-- **Log-prob conformance** (`audit`): per-token log-prob deltas and importance ratios between execution paths. Canonical result: `results/conformance/experiment_20261129T111645Z_fe110df5`.
+- **Log-prob conformance** (`audit`): per-token log-prob deltas and importance ratios between execution paths. Canonical result: `results/conformance/experiment_20261203T214834Z_dd7f7813`.
 - **CI:**
   - jobs named by capability;
   - a shared setup action;
@@ -68,7 +77,7 @@ No numerical behaviour changed.
   - a paper-derived Hopper-inspired FP8 accumulator;
   - Kahan, stochastic rounding and chunked reduction.
 
-  Canonical results: `results/arithmetic_impact/experiment_20261129T004835Z_27af3df5`, `results/arithmetic_study/experiment_20261129T002720Z_202f47d1`.
+  Canonical results: `results/arithmetic_impact/experiment_20261203T214409Z_5a015712`, `results/arithmetic_study/experiment_20261203T214414Z_202f47d1`.
 
 ## 0.3.0 (2026-11-29)
 
@@ -77,11 +86,11 @@ No numerical behaviour changed.
   - per-operation attribution;
   - kernel probe.
 
-  Canonical results: `results/batch_invariance/experiment_20261128T234128Z_0e3dd5d7` (CPU), `..._234653Z_8c001952` (MPS).
+  Canonical results: `results/batch_invariance/experiment_20261203T214049Z_a8d2a918` (CPU), `..._234653Z_8c001952` (MPS).
 
 ## 0.2.0 (2026-11-28)
 
-- **Projection precision impact** (`impact`): one projection of SmolLM2-135M replaced by an emulated result, with baseline, control and intervention runs. Canonical result: `results/model_impact/experiment_20261128T150446Z_cd7dfd45`.
+- **Projection precision impact** (`impact`): one projection of SmolLM2-135M replaced by an emulated result, with baseline, control and intervention runs. Canonical result: `results/model_impact/experiment_20261203T213953Z_45b63a62`.
 
 ## 0.1.0 (2026-11-27)
 

@@ -1,0 +1,116 @@
+{
+  "experiment_id": "20261203T214837Z_9e045183",
+  "schema_version": "1.1",
+  "experiment": "demo",
+  "systolic_drift_version": "1.1.0",
+  "git": {
+    "commit": "108c1dcf925f2692511fee6691ce8af7a6fcd2d4",
+    "dirty": false,
+    "dirty_paths": []
+  },
+  "environment": {
+    "python": "3.12.15",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "numpy": "2.5.5",
+    "torch_num_threads": 4,
+    "deterministic_algorithms": true,
+    "device": "cpu",
+    "mps_available": true
+  },
+  "model": {
+    "model_id": "systolic-drift-demo/random-llama",
+    "random_weights": true,
+    "weights_seed": 0,
+    "resolved_revision": null,
+    "model_type": "llama",
+    "dtype": "float32",
+    "vocab_size": 258,
+    "num_hidden_layers": 4,
+    "hidden_size": 128,
+    "intermediate_size": 256,
+    "num_attention_heads": 4,
+    "num_key_value_heads": 2,
+    "max_position_embeddings": 128,
+    "tie_word_embeddings": true,
+    "initializer_range": 0.1,
+    "rms_norm_eps": 1e-05,
+    "tokenizer": {
+      "class": "TokenizersBackend",
+      "add_special_tokens": true,
+      "bos_token_id": 0,
+      "pad_token_id": 1,
+      "eos_token_id": 1,
+      "kind": "byte-level, no merges"
+    }
+  },
+  "workload": {
+    "max_seq_len": 32,
+    "prompt_sets": [
+      "batch_v0_3.jsonl",
+      "smoke_v0_2.jsonl"
+    ],
+    "audit_generate_tokens": 8
+  },
+  "spec": {
+    "audit_candidates": [
+      "decode:prefill=1",
+      "bf16:dtype=bfloat16",
+      "bf16_decode:dtype=bfloat16,prefill=1"
+    ],
+    "format_ladder": [
+      "bf16_fp64acc",
+      "fp8t_fp64acc",
+      "mxfp8e4m3_fp64acc",
+      "mxfp4_fp64acc",
+      "nvfp4_fp64acc"
+    ],
+    "ladder_projection": "down_proj",
+    "mitigation_family": "bf16-accumulation",
+    "budgets": [
+      {
+        "label": "loose",
+        "max_kl_mean": 0.01,
+        "max_flip_rate": 0.05
+      },
+      {
+        "label": "moderate",
+        "max_kl_mean": 0.001,
+        "max_flip_rate": 0.025
+      },
+      {
+        "label": "strict",
+        "max_kl_mean": 0.0001,
+        "max_flip_rate": 0.0
+      }
+    ],
+    "notes": {
+      "command": "systolic-drift demo --output-root systolic-drift-results/rerun/demo --html",
+      "invocation": {
+        "subcommand": "demo",
+        "argv": [
+          "--output-root",
+          "systolic-drift-results/rerun/demo",
+          "--html"
+        ]
+      }
+    }
+  },
+  "seed": 0,
+  "disclaimer": "SystolicDrift measures how arithmetic choices (operand format, accumulator precision, reduction order, batch shape, execution path) change the numerics of LLM inference. All arithmetic is software emulation on CPU or MPS. No result is a hardware measurement. The model has random weights, so these numbers demonstrate the method and are not findings about real LLMs.",
+  "sections": {
+    "audit": "audit/experiment_20261203T214840Z_dafbf7c5",
+    "batch": "batch_audit/experiment_20261203T214842Z_4eeb76c7",
+    "formats": "formats/experiment_20261203T214842Z_52c9e5a6",
+    "mitigation": "mitigate/experiment_20261203T214850Z_893fdcfc"
+  },
+  "measured_section_wall_time_s": {
+    "audit": 1.46,
+    "batch": 1.51,
+    "formats": 0.148,
+    "mitigation": 7.264
+  },
+  "measured_experiment_wall_time_s": 14.15
+}

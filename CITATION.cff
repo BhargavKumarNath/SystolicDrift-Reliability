@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "SystolicDrift Reliability"
+abstract: >-
+  Numerical reliability diagnostics for LLM inference: software emulation of operand formats,
+  accumulators, reduction order and systolic-array dataflows, with model-level impact, batch
+  invariance and log-probability conformance experiments. No result is a hardware measurement.
+authors:
+  - family-names: "Nath"
+    given-names: "Bhargav Kumar"
+version: 1.1.1
+date-released: "2026-12-03"
+license: MIT
+repository-code: "https://github.com/BhargavKumarNath/SystolicDrift-Reliability"
+keywords:
+  - llm
+  - numerics
+  - floating-point
+  - quantization
+  - reproducibility

@@ -13,7 +13,7 @@
 # deviation. The first GitHub run (macos-15-arm64, 2026-11-29) passed these bounds.
 source "$(dirname "$0")/_lib.sh"
 
-REFERENCE=results/conformance/experiment_20261129T111645Z_fe110df5
+REFERENCE=results/conformance/experiment_20261203T214834Z_dd7f7813
 dir=$(result_dir "$1")
 cmp=(--reference "$REFERENCE/comparisons.csv" --candidate "$dir/comparisons.csv" --key candidate)
 

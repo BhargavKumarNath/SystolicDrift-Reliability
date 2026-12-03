@@ -1,6 +1,18 @@
 # SystolicDrift Reliability
 
+[![Python 3.10+](figures/badges/python.svg)](https://www.python.org/)
+[![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
+[![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
+[![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
+[![Tests 567 passed](figures/badges/tests.svg)](docs/development.md#tests)
+[![Experiments 144 runs](figures/badges/experiments.svg)](docs/findings/systolic-ablation.md)
+[![License MIT](figures/badges/license.svg)](LICENSE)
+[![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
+[![Numerical regression](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml)
+
 SystolicDrift measures how arithmetic choices (operand format, accumulator precision, reduction order, batch shape, execution path) change the numerics of LLM inference. All arithmetic is software emulation on CPU or MPS. No result is a hardware measurement.
+
+[Results](#results) · [Architecture](#architecture) · [Quickstart](#quickstart) · [Documentation](#documentation) · [Scope](#scope)
 
 | Axis | Measured by | Finding on SmolLM2-135M (Apple M1, 8 GB) |
 | --- | --- | --- |
@@ -22,7 +34,7 @@ open systolic-drift-results/demo/experiment_*/report.html
 
 `open` is macOS; use `xdg-open` on Linux. The demo runs an execution-path audit, a batch-invariance check, a format ladder and a selective-precision search in about 16 s on an M1 CPU. The weights are random, so the numbers demonstrate the method and are not findings about real LLMs. To run the same commands on your own Llama-family checkpoint, see [docs/bring-your-own-model.md](docs/bring-your-own-model.md).
 
-Sample outputs, committed: a demo result directory, [`results/demo/experiment_20261202T150214Z_f0f02a35`](results/demo/experiment_20261202T150214Z_f0f02a35) (open its `report.html`), and the canonical conformance result rendered as one self-contained HTML file, [`docs/samples/conformance-report.html`](docs/samples/conformance-report.html).
+Sample outputs, committed: a demo result directory, [`results/demo/experiment_20261203T214837Z_9e045183`](results/demo/experiment_20261203T214837Z_9e045183) (open its `report.html`), and the canonical conformance result rendered as one self-contained HTML file, [`docs/samples/conformance-report.html`](docs/samples/conformance-report.html).
 
 <table>
 <tr>
@@ -31,7 +43,7 @@ Sample outputs, committed: a demo result directory, [`results/demo/experiment_20
 </tr>
 <tr>
 <td width="50%"><img src="figures/v03_bitwise_invariance_by_dimension.png" alt="Bitwise invariance by dimension, CPU vs MPS"><br><b>Batch invariance.</b> Batch size changes nothing on CPU and everything on MPS. Padding and chunked prefill change logits on both. <a href="docs/findings/batch-invariance.md">Findings</a></td>
-<td width="50%"><img src="figures/v04_format_error_ladder.png" alt="Operand-format error ladder"><br><b>Formats.</b> Model-level error from BF16 to MXFP4 spans 130x. 4-bit formats cause 11 greedy flips in 480 positions. <a href="docs/findings/arithmetic-formats.md">Findings</a></td>
+<td width="50%"><img src="figures/v04_format_error_ladder.png" alt="Operand-format error ladder"><br><b>Formats.</b> Model-level error from BF16 to MXFP4 spans 131x. 4-bit formats cause 11 greedy flips in 480 positions. <a href="docs/findings/arithmetic-formats.md">Findings</a></td>
 </tr>
 <tr>
 <td width="50%"><img src="figures/v02_injected_error_vs_kl.png" alt="Injected projection error vs model-level KL"><br><b>Projection impact.</b> The emulation hook adds no error of its own (bottom-left cluster, at FP32 backend noise). Local error does not predict model impact: layer-29 <code>down_proj</code> reaches 21x to 14,000x the KL of other targets with a smaller injected error. <a href="docs/findings/projection-impact.md">Findings</a></td>
@@ -41,16 +53,6 @@ Sample outputs, committed: a demo result directory, [`results/demo/experiment_20
 <td colspan="2"><img src="figures/v05_sensitivity_heatmap.png" alt="Single-projection sensitivity to BF16 accumulation across all 210 projections"><br><b>Where the model is fragile.</b> Each of the 210 projections replaced alone. Sensitivity sits in the MLP: <code>down_proj</code> carries 56% to 71% of the summed KL and attention projections 2.6% to 6.7%, and ten projections carry 84% to 92%. That concentration is why FP32 on 2 projections meets the loose budget. <a href="docs/findings/selective-precision.md">Findings</a></td>
 </tr>
 </table>
-
-[![Python 3.10+](figures/badges/python.svg)](https://www.python.org/)
-[![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
-[![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
-[![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
-[![Tests 567 passed](figures/badges/tests.svg)](docs/development.md#tests)
-[![Experiments 144 runs](figures/badges/experiments.svg)](docs/findings/systolic-ablation.md)
-[![License MIT](figures/badges/license.svg)](LICENSE)
-[![CI](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/ci.yml)
-[![Numerical regression](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml/badge.svg)](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/workflows/numerical-regression.yml)
 
 > **From simulator to tool.** This project extends [SystolicDrift](https://github.com/BhargavKumarNath/SystolicDrift), my cycle-accurate systolic-array simulator. SystolicDrift measured drift on isolated matmuls. SystolicDrift Reliability runs against a real Hugging Face model and ships as a `systolic-drift` CLI and Python API you can point at your own Llama-family checkpoint: audit log-prob mismatch between inference paths, test batch invariance, compare number formats, and search for a mixed-precision plan within a declared budget. Every run writes a reproducible result directory that `reproduce --diff` can re-check.
 
@@ -161,7 +163,7 @@ uv run systolic-drift audit --revision 93efa2f097d58c2a74874c7e644dbc9b0cee75a2 
 To re-run a committed experiment from its manifest and diff it against the original:
 
 ```bash
-uv run systolic-drift reproduce results/model_impact/experiment_20261128T150446Z_cd7dfd45 --diff
+uv run systolic-drift reproduce results/model_impact/experiment_20261203T213953Z_45b63a62 --diff
 ```
 
 Time and memory per command are in [docs/getting-started.md](docs/getting-started.md#time-and-memory-per-experiment).
@@ -194,6 +196,8 @@ Time and memory per command are in [docs/getting-started.md](docs/getting-starte
 | [docs/development.md](docs/development.md) | Tests, adding a capability, regenerating results |
 | [docs/methods/](docs/README.md#methods), [docs/findings/](docs/README.md#findings) | Each experiment's procedure and measured results |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) | How to contribute, how to report a vulnerability |
+| [CITATION.cff](CITATION.cff) | How to cite |
 
 ## Repository layout
 

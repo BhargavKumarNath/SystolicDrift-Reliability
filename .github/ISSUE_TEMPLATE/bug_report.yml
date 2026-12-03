@@ -1,0 +1,25 @@
+name: Bug report
+description: A command fails or reports something wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The exact command and its output. Add --debug for the traceback.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: systolic-drift --version, Python, OS, device (cpu or mps), torch and transformers versions. The environment block of manifest.json has most of these.
+    validations:
+      required: true

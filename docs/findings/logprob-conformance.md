@@ -1,6 +1,6 @@
 # Findings: log-prob conformance
 
-Canonical result: `results/conformance/experiment_20261129T111645Z_fe110df5/`. Method: [methods/logprob-conformance.md](../methods/logprob-conformance.md).
+Canonical result: `results/conformance/experiment_20261203T214834Z_dd7f7813/`. Method: [methods/logprob-conformance.md](../methods/logprob-conformance.md).
 
 **Setup.**
 - **Model:** SmolLM2-135M @ `93efa2f0`, on an Apple M1 (8 GB, macOS 27).
@@ -71,5 +71,5 @@ The gate fails on a planted 1.5x KL change and on a planted FP32 greedy flip. It
 ## Reproduce
 
 ```bash
-uv run systolic-drift reproduce results/conformance/experiment_20261129T111645Z_fe110df5 --diff
+uv run systolic-drift reproduce results/conformance/experiment_20261203T214834Z_dd7f7813 --diff
 ```
