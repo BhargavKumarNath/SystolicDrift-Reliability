@@ -142,8 +142,16 @@ jobs:
             echo
             echo "| Capability | Result |"
             echo "| --- | --- |"
-            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
-              --jq '.jobs[] | select(.name != "Regression gate") | "| \(.name) | \(.conclusion // .status) |"'
+            # The table is informational: retry transient API errors (HTTP 502 failed this step on
+            # 2026-12-04), and never let them decide the verdict, which comes from needs.regression.
+            for try in 1 2 3; do
+              if rows=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+                --jq '.jobs[] | select(.name != "Regression gate") | "| \(.name) | \(.conclusion // .status) |"'); then
+                echo "$rows"
+                break
+              fi
+              [[ $try -lt 3 ]] && sleep 20 || echo "| (job list unavailable: GitHub API error) | |"
+            done
           } >> "$GITHUB_STEP_SUMMARY"
           echo "regression matrix: $RESULT"
           test "$RESULT" = success
