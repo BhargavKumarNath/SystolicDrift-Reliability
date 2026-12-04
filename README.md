@@ -1,5 +1,6 @@
 # SystolicDrift Reliability
 
+[![PyPI](https://img.shields.io/pypi/v/systolic-drift)](https://pypi.org/project/systolic-drift/)
 [![Python 3.10+](figures/badges/python.svg)](https://www.python.org/)
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
 [![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
@@ -104,7 +105,16 @@ Measured on SmolLM2-135M, a small open-source language model, on a MacBook Air M
 
 ## Try it in 60 seconds
 
-You need [uv](https://docs.astral.sh/uv/). The demo builds a tiny stand-in model on your machine, so no model is downloaded:
+The demo builds a tiny stand-in model on your machine, so no model is downloaded.
+
+Install from [PyPI](https://pypi.org/project/systolic-drift/) (Python 3.10 or newer):
+
+```bash
+pip install systolic-drift
+systolic-drift demo --html
+```
+
+Or run it from a clone with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 git clone https://github.com/BhargavKumarNath/SystolicDrift-Reliability
