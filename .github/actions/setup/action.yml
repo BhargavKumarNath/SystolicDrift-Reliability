@@ -20,7 +20,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: astral-sh/setup-uv@v10.4.1 # exact tag: setup-uv publishes no major tags since v8
+    - uses: astral-sh/setup-uv@v10.4.2 # exact tag: setup-uv publishes no major tags since v8
       with:
         enable-cache: true
         python-version: ${{ inputs.python-version }}
