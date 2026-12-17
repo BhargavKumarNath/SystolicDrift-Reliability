@@ -3,8 +3,9 @@
 # macOS arm64 capacity is limited. A queued job can be cancelled with "The job was not acquired
 # by Runner of type hosted even after multiple attempts" before it runs a single step, and the
 # summary gate then fails on a run that has no real failure. This workflow re-runs the failed
-# jobs of such a run, but only when every failure is of that kind: a job that started and
-# failed is never retried, and the gates stay strict.
+# jobs of such a run, but only when every failure is of that kind: a job that never started, or
+# whose only failed step is an artifact upload (a network timeout after the gates passed). A job
+# that failed anywhere else is never retried, and the gates stay strict.
 name: Retry runner shortages
 
 on:
@@ -35,19 +36,29 @@ jobs:
           # Never started: failed or cancelled without executing a step.
           unstarted=$(jq -r --argjson bad "$bad" \
             '.[] | select((.conclusion as $c | $bad | index($c)) and ((.steps // []) | length == 0)) | .name' jobs.json)
-          # Started and failed, excluding the summary gates that only fail because of the above.
+          # Started and failed, excluding the summary gates that only fail because of the above and
+          # jobs whose only failed step is an artifact upload (a network timeout after the gates passed).
           real=$(jq -r --argjson bad "$bad" \
-            '.[] | select((.conclusion as $c | $bad | index($c)) and ((.steps // []) | length > 0) and (.name | test(" gate$") | not)) | .name' jobs.json)
+            '.[] | select((.conclusion as $c | $bad | index($c)) and ((.steps // []) | length > 0) and (.name | test(" gate$") | not)
+              and ([.steps[] | select(.conclusion == "failure" and (.name | startswith("Upload") | not))] | length > 0)) | .name' jobs.json)
+          # Failed only while uploading artifacts: safe to re-run, the gates already ran.
+          upload=$(jq -r --argjson bad "$bad" \
+            '.[] | select((.conclusion as $c | $bad | index($c)) and ((.steps // []) | length > 0) and (.name | test(" gate$") | not)
+              and ([.steps[] | select(.conclusion == "failure")] | length > 0)
+              and ([.steps[] | select(.conclusion == "failure" and (.name | startswith("Upload") | not))] | length == 0)) | .name' jobs.json)
           {
             echo "## $WORKFLOW run $RUN_ID, attempt $ATTEMPT"
             echo
             echo "Jobs that never started:"
             echo "${unstarted:-none}" | sed 's/^/- /'
             echo
+            echo "Jobs that failed only while uploading artifacts:"
+            echo "${upload:-none}" | sed 's/^/- /'
+            echo
             echo "Jobs that started and failed:"
             echo "${real:-none}" | sed 's/^/- /'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          if [[ -z "$unstarted" ]]; then
+          if [[ -z "$unstarted" && -z "$upload" ]]; then
             echo "No runner shortage: nothing to re-run."
             exit 0
           fi
