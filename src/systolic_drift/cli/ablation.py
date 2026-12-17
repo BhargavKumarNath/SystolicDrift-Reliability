@@ -16,7 +16,7 @@ import json
 import platform
 import time
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -257,7 +257,7 @@ def run(
     total_wall = round(time.perf_counter() - t_start_all, 3)
     details_payload = {
         "metadata": {
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "timestamp_utc": datetime.now(UTC).isoformat(),
             "platform": platform.platform(),
             "python_version": platform.python_version(),
             "numpy_version": np.__version__,

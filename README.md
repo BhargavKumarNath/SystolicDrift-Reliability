@@ -1,7 +1,7 @@
 # SystolicDrift Reliability
 
 [![PyPI](https://img.shields.io/pypi/v/systolic-drift)](https://pypi.org/project/systolic-drift/)
-[![Python 3.10+](figures/badges/python.svg)](https://www.python.org/)
+[![Python 3.12+](figures/badges/python.svg)](https://www.python.org/)
 [![NumPy 1.24+](figures/badges/numpy.svg)](https://numpy.org/)
 [![PyTorch 2.1+](figures/badges/pytorch.svg)](https://pytorch.org/)
 [![Model SmolLM2-135M](figures/badges/model.svg)](https://huggingface.co/HuggingFaceTB/SmolLM2-135M)
@@ -107,7 +107,7 @@ Measured on SmolLM2-135M, a small open-source language model, on a MacBook Air M
 
 The demo builds a tiny stand-in model on your machine, so no model is downloaded.
 
-Install from [PyPI](https://pypi.org/project/systolic-drift/) (Python 3.10 or newer):
+Install from [PyPI](https://pypi.org/project/systolic-drift/) (Python 3.12 or newer):
 
 ```bash
 pip install systolic-drift
@@ -136,7 +136,7 @@ To view results without running anything, see a committed [demo result](results/
 | End-to-end re-runs of every canonical experiment | 1.3x to 8.7x faster, **identical at zero tolerance** |
 | Largest experiment | 210 projections emulated at once. 64 plan evaluations plus 840 single-projection profiles in 32 min |
 | Peak memory | 2.2 GB RSS for the largest canonical run (10-path conformance), on an 8 GB machine |
-| Tests | 567 offline tests, plus 3 on the real model. CI tests Python 3.10 and 3.13 on Ubuntu, and 3.12 on macOS arm64 |
+| Tests | 567 offline tests, plus 3 on the real model. CI tests Python 3.12 and 3.13 on Ubuntu, and 3.12 on macOS arm64 |
 | Regression CI | 4 jobs re-run every committed experiment nightly and on every code change, and gate it against the canonical result with calibrated tolerances |
 
 ## Architecture
