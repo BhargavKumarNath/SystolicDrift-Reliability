@@ -4,7 +4,7 @@ SystolicDrift measures how arithmetic choices (operand format, accumulator preci
 
 ## Try it
 
-Needs Python 3.10 or newer. The demo builds a small random-weight model in memory, so no model is downloaded:
+Needs Python 3.12 or newer. The demo builds a small random-weight model in memory, so no model is downloaded:
 
 ```bash
 pip install systolic-drift

@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Python 3.10 to 3.13. `.python-version` pins 3.12 for development.
+- Python 3.12 or 3.13. `.python-version` pins 3.12 for development.
 - [uv](https://docs.astral.sh/uv/) for environments and the lock file.
 - macOS on Apple Silicon or Linux. Devices are `cpu` and `mps`. CUDA is never used, and on Linux the lock resolves CPU-only PyTorch wheels.
 - Experiments that load a model need about 270 MB of disk for `HuggingFaceTB/SmolLM2-135M` (downloaded on first use).

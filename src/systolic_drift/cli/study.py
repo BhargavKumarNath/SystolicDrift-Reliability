@@ -16,7 +16,7 @@ import sys
 import time
 from collections.abc import Sequence
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -64,7 +64,7 @@ def run(
     digest = hashlib.sha256(
         json.dumps(asdict(spec), sort_keys=True, default=str).encode()
     ).hexdigest()[:8]
-    exp_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_{digest}"
+    exp_id = f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}_{digest}"
     shown = (
         shlex.join(["python", *sys.argv])
         if sys.argv and sys.argv[0].endswith(".py")

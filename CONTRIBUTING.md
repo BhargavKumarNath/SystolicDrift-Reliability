@@ -31,7 +31,7 @@ Commit `uv.lock` after changing dependencies. CI fails on a stale lock.
 
 | Workflow | Runs | What it checks |
 | --- | --- | --- |
-| `ci.yml` | Every push and pull request | Lint, installed wheel, tests on Python 3.10, 3.12 and 3.13 |
+| `ci.yml` | Every push and pull request | Lint, installed wheel, tests on Python 3.12 and 3.13 |
 | `numerical-regression.yml` | Pushes to `main`, nightly | Re-runs the committed experiments and compares them with the canonical results |
 | `benchmarks.yml` | Weekly, not a gate | Core timings ([manual run](https://github.com/BhargavKumarNath/SystolicDrift-Reliability/actions/runs/47211100794)) |
 | `release.yml` | `v*` tags | Build, publish to PyPI, create the GitHub Release |

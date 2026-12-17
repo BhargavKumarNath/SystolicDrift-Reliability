@@ -2,6 +2,11 @@
 
 Each release adds one capability, and its canonical result is committed under `results/`. Methods and findings live in [`docs/`](docs).
 
+## Unreleased
+
+- **Python:** requires 3.12 or newer (was 3.10). Python 3.10 reached end of life in October 2026, and current numpy, torch, transformers and matplotlib no longer support it, which made Dependabot's uv updates fail to resolve. CI tests 3.12 and 3.13 on Ubuntu and 3.12 on macOS arm64.
+- **CI:** the runner-shortage retry also re-runs jobs whose only failed step is an artifact upload (for example a network timeout), since the gates have already run by then.
+
 ## 1.1.1 (2026-12-03)
 
 Release engineering. No numerical behaviour changed.

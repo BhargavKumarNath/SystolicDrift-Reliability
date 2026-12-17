@@ -19,7 +19,7 @@ import json
 import platform
 import subprocess
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
 from typing import Any
@@ -776,7 +776,7 @@ def build_manifest(
 
 def experiment_id(manifest: dict[str, Any], when: datetime | None = None) -> str:
     """``<UTC timestamp>_<8-hex hash of the reproducibility-relevant manifest fields>``."""
-    when = when or datetime.now(timezone.utc)
+    when = when or datetime.now(UTC)
     key = {k: manifest[k] for k in ("model", "workload", "spec", "seed")}
     digest = hashlib.sha256(
         json.dumps(key, sort_keys=True, default=str).encode()

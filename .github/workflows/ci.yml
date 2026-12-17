@@ -109,7 +109,7 @@ jobs:
       matrix:
         include:
           # Oldest and newest supported Python. The newest also runs the real-model tests.
-          - { os: ubuntu-latest, python: "3.10", slow: false }
+          - { os: ubuntu-latest, python: "3.12", slow: false }
           - { os: ubuntu-latest, python: "3.13", slow: true }
           # Apple Silicon (arm64), matching the M1 development platform. macos-14 was retired on
           # 2026-11-02; keep this pinned to a supported image (not macos-latest).
